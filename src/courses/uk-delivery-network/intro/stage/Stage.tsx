@@ -74,6 +74,7 @@ export default function Stage({ controller, label }: StageProps) {
     <div ref={panelRef} className="map-stage-panel" role="img" aria-label={label}>
       <div
         className="map-stage-fit"
+        dir="ltr"
         style={{
           width: STAGE_W,
           height: STAGE_H,

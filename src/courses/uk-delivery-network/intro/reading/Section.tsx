@@ -3,7 +3,7 @@ import type { IntroSection } from "../data";
 import TermPopover from "./TermPopover";
 import Question from "./Question";
 import Flashcard from "./Flashcard";
-import { glossary, introCopy } from "../data";
+import { useIntroContent } from "../data";
 import type { AnswerRecord } from "../../../shared/lib/progressStore";
 
 /* One reading section: heading, body with inline terms, an optional
@@ -34,6 +34,7 @@ interface SectionProps {
 }
 
 export default function Section({ section, index, answer, onAnswer }: SectionProps) {
+  const { copy, glossary } = useIntroContent();
   return (
     <section
       className="intro-section"
@@ -57,8 +58,8 @@ export default function Section({ section, index, answer, onAnswer }: SectionPro
 
       {section.flashcards.length > 0 && (
         <div className="flashcards">
-          <h3 className="flashcards-heading">{introCopy.flashcardsLabel}</h3>
-          <p className="flashcards-hint">{introCopy.flashcardHint}</p>
+          <h3 className="flashcards-heading">{copy.flashcardsLabel}</h3>
+          <p className="flashcards-hint">{copy.flashcardHint}</p>
           <ul className="flashcards-grid">
             {section.flashcards.map((slug) => (
               <li key={slug}>

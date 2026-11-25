@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from "react";
-import { buildCopy } from "./data";
+import { useBuildText } from "./data";
 import { capture } from "../../shared/lib/analytics";
 
 /* Small dark-page components. The code block reuses the VS Code editor
@@ -18,6 +18,7 @@ export function CodeBlock({
   /* Output shown for reading, not a command to run, renders without Copy */
   copyable?: boolean;
 }) {
+  const t = useBuildText();
   const [copied, setCopied] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -48,10 +49,10 @@ export function CodeBlock({
         {copied ? (
           <>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            {buildCopy.copied}
+            {t.copied}
           </>
         ) : (
-          buildCopy.copy
+          t.copy
         )}
       </button>
       <pre>

@@ -9,7 +9,38 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Archivo:wght@400;500;600;700&family=Archivo+Black&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Archivo:wght@400;500;600;700&family=Archivo+Black&family=Caveat:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  /* Applies the saved accessibility settings to signed-in pages before they paint, so there's no
+     flash of the default theme. Mirrors src/a11y/prefs.js: keep the key, paths and options in step. */
+  (function () {
+    var path = location.pathname;
+    if (!/^\/(portal|profile|omoships|onboarding)(\/|$)/.test(path)) return;
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem('omo-a11y') || '{}') || {}; } catch (e) {}
+    var langs = ['en', 'fr', 'de', 'ar', 'zh-Hans'];
+    var lang = saved.lang;
+    if (langs.indexOf(lang) < 0) {
+      lang = 'en';
+      var tags = navigator.languages || [navigator.language];
+      for (var i = 0; i < tags.length; i++) {
+        var base = String(tags[i]).toLowerCase().split('-')[0];
+        if (base === 'zh') { lang = 'zh-Hans'; break; }
+        if (langs.indexOf(base) >= 0) { lang = base; break; }
+      }
+    }
+    var contrast = saved.contrast;
+    if (['standard', 'high', 'dark'].indexOf(contrast) < 0) {
+      contrast = matchMedia('(prefers-contrast: more)').matches ? 'high'
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'standard';
+    }
+    var root = document.documentElement;
+    root.lang = lang;
+    root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    root.dataset.theme = contrast;
+    if (saved.textScale === 1.5 || saved.textScale === 2) root.style.fontSize = saved.textScale * 100 + '%';
+  })();
+</script>
 <script src="/posthog.js"></script>
 </head>
 <body>

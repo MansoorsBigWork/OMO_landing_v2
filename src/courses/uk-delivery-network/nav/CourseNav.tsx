@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { courseNavCopy, navStages, type NavStage } from "./stages";
+import { courseNavCopy, navStages, type NavStageId } from "./stages";
 import { ukDeliveryNetwork as course } from "../course";
-import { slides } from "../pathfinding/data";
-import { sections as buildSections } from "../build/data";
+import type { AlgorithmSlide } from "../pathfinding/data";
+import { usePathfindingCopy } from "../pathfinding/copy";
+import { sections as buildSections, useBuildText } from "../build/data";
+import { fill, useCopy } from "../../../a11y/i18n";
 import {
   hasCompletedIntro,
   hasCompletedTask,
@@ -25,7 +27,7 @@ import "./course-nav.css";
 
 const PF_TASK = "week-1-pathfinding";
 
-const doneChecks: Record<NavStage["id"], (slug: string) => boolean> = {
+const doneChecks: Record<NavStageId, (slug: string) => boolean> = {
   overview: (slug) => isEnrolled(slug),
   welcome: (slug) => hasSeenWelcome(slug),
   intro: (slug) => hasCompletedIntro(slug),
@@ -41,7 +43,13 @@ interface NavChild {
   unlocked: boolean;
 }
 
-function childrenFor(stageId: NavStage["id"], base: string, stageUnlocked: boolean): NavChild[] {
+function childrenFor(
+  stageId: NavStageId,
+  base: string,
+  stageUnlocked: boolean,
+  buildLabels: Record<string, { navLabel: string }>,
+  slides: ReadonlyArray<AlgorithmSlide>,
+): NavChild[] {
   if (stageId === "pathfinding") {
     const state = readTaskState(course.slug, PF_TASK);
     const taskDone = hasCompletedTask(course.slug, PF_TASK);
@@ -60,7 +68,7 @@ function childrenFor(stageId: NavStage["id"], base: string, stageUnlocked: boole
     const read = readBuildState(course.slug).readSections;
     return buildSections.map((sec) => ({
       id: sec.id,
-      label: sec.navLabel,
+      label: buildLabels[sec.id]?.navLabel ?? sec.navLabel,
       to: `${base}#${sec.id}`,
       done: read.includes(sec.id),
       unlocked: stageUnlocked,
@@ -83,6 +91,9 @@ const padlock = (
 );
 
 export default function CourseNav() {
+  const copy = useCopy(courseNavCopy);
+  const buildText = useBuildText();
+  const pathfindingSlides = usePathfindingCopy().slides;
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const location = useLocation();
@@ -129,7 +140,14 @@ export default function CourseNav() {
   const stages = navStages.map((s, i) => {
     const to = s.path.replace("{slug}", course.slug);
     const unlocked = i === 0 || done[i - 1];
-    return { ...s, to, done: done[i], unlocked, children: childrenFor(s.id, to, unlocked) };
+    return {
+      ...s,
+      ...copy.stages[s.id],
+      to,
+      done: done[i],
+      unlocked,
+      children: childrenFor(s.id, to, unlocked, buildText.sections, pathfindingSlides),
+    };
   });
 
   const openPanel = () => {
@@ -146,7 +164,7 @@ export default function CourseNav() {
         ref={ribbonRef}
         type="button"
         className="cn-ribbon"
-        aria-label={courseNavCopy.ribbonLabel}
+        aria-label={copy.ribbonLabel}
         aria-expanded={open}
         aria-controls="course-nav-panel"
         onClick={() => (open ? setOpen(false) : openPanel())}
@@ -164,14 +182,14 @@ export default function CourseNav() {
             className="cn-panel"
             role="dialog"
             aria-modal="true"
-            aria-label={courseNavCopy.ribbonLabel}
+            aria-label={copy.ribbonLabel}
           >
             <header className="cn-head">
               <div>
-                <p className="cn-title">{courseNavCopy.title}</p>
-                <p className="cn-subtitle">{courseNavCopy.subtitle}</p>
+                <p className="cn-title">{copy.title}</p>
+                <p className="cn-subtitle">{copy.subtitle}</p>
               </div>
-              <button type="button" className="cn-close" onClick={close} aria-label={courseNavCopy.close}>
+              <button type="button" className="cn-close" onClick={close} aria-label={copy.close}>
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
                   <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
@@ -181,10 +199,10 @@ export default function CourseNav() {
               {stages.map((stage, i) => {
                 const current = location.pathname === stage.to;
                 const status = stage.done
-                  ? courseNavCopy.statusDone
+                  ? copy.statusDone
                   : stage.unlocked
-                    ? courseNavCopy.statusOpen
-                    : courseNavCopy.statusLocked;
+                    ? copy.statusOpen
+                    : copy.statusLocked;
                 const isExpanded = expanded === stage.id;
                 const expandable = stage.unlocked && stage.children.length > 0;
                 const inner = (
@@ -222,10 +240,9 @@ export default function CourseNav() {
                           type="button"
                           className={`cn-expand${isExpanded ? " is-open" : ""}`}
                           aria-expanded={isExpanded}
-                          aria-label={(isExpanded ? courseNavCopy.collapseTemplate : courseNavCopy.expandTemplate).replace(
-                            "{label}",
-                            stage.label,
-                          )}
+                          aria-label={fill(isExpanded ? copy.collapseTemplate : copy.expandTemplate, {
+                            label: stage.label,
+                          })}
                           onClick={() => setExpanded(isExpanded ? null : stage.id)}
                         >
                           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -240,10 +257,10 @@ export default function CourseNav() {
                           const childCurrent =
                             `${location.pathname}${location.search}${location.hash}` === child.to;
                           const childStatus = child.done
-                            ? courseNavCopy.statusDone
+                            ? copy.statusDone
                             : child.unlocked
-                              ? courseNavCopy.statusOpen
-                              : courseNavCopy.statusLocked;
+                              ? copy.statusOpen
+                              : copy.statusLocked;
                           const childInner = (
                             <>
                               <span className="cn-submarker" aria-hidden="true">
@@ -281,7 +298,7 @@ export default function CourseNav() {
             </ol>
             <footer className="cn-foot">
               <Link className="cn-portal-link" to="/portal" onClick={() => setOpen(false)}>
-                {courseNavCopy.portalLink}
+                {copy.portalLink}
               </Link>
             </footer>
           </aside>

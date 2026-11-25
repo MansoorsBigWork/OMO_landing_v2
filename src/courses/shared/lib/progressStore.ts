@@ -1,4 +1,35 @@
 import { supabase } from "../../../lib/supabase.js";
+import { copyFor, fill, type Translations } from "../../../a11y/i18n";
+
+/* The store's own error messages, which the course pages show. Errors from
+   Supabase itself pass through as they come. */
+const ERRORS: Translations<{ notSetUp: string; missingCourse: string; notLoaded: string }> = {
+  en: {
+    notSetUp: "Sign-in is not set up, so course progress cannot be saved.",
+    missingCourse: "This OMOship ({slug}) is not set up in the database yet.",
+    notLoaded: "Course progress has not loaded.",
+  },
+  fr: {
+    notSetUp: "La connexion n’est pas configurée, la progression du cours ne peut donc pas être enregistrée.",
+    missingCourse: "Cet OMOship ({slug}) n’est pas encore configuré dans la base de données.",
+    notLoaded: "La progression du cours n’a pas été chargée.",
+  },
+  de: {
+    notSetUp: "Die Anmeldung ist nicht eingerichtet, daher kann der Kursfortschritt nicht gespeichert werden.",
+    missingCourse: "Dieses OMOship ({slug}) ist noch nicht in der Datenbank eingerichtet.",
+    notLoaded: "Der Kursfortschritt wurde nicht geladen.",
+  },
+  ar: {
+    notSetUp: "لم يتم إعداد تسجيل الدخول، لذا لا يمكن حفظ تقدّمك في الدورة.",
+    missingCourse: "لم يتم إعداد هذا الـ OMOship ({slug}) في قاعدة البيانات بعد.",
+    notLoaded: "لم يتم تحميل تقدّمك في الدورة.",
+  },
+  "zh-Hans": {
+    notSetUp: "登录尚未配置，因此无法保存课程进度。",
+    missingCourse: "此 OMOship（{slug}）尚未在数据库中配置。",
+    notLoaded: "课程进度尚未加载。",
+  },
+};
 
 /* Student progress for one OMOship, backed by the tables from
    supabase/migrations/003_omoships.sql:
@@ -89,7 +120,7 @@ const SUBMISSION_COLUMNS = "repo_url, video_url, status, submitted_at, updated_a
 const RESULT_COLUMNS = "total_score, project_feedback, video_feedback";
 
 function client() {
-  if (!supabase) throw new Error("Sign-in is not set up, so course progress cannot be saved.");
+  if (!supabase) throw new Error(copyFor(ERRORS).notSetUp);
   return supabase;
 }
 
@@ -112,7 +143,7 @@ export async function loadProgress(uid: string, slug: string): Promise<void> {
   const db = client();
   const omoship = await db.from("omoships").select("id, deadline").eq("slug", slug).maybeSingle();
   if (omoship.error) throw new Error(omoship.error.message);
-  if (!omoship.data) throw new Error(`This OMOship (${slug}) is not set up in the database yet.`);
+  if (!omoship.data) throw new Error(fill(copyFor(ERRORS).missingCourse, { slug }));
   const omoshipId: string = omoship.data.id;
 
   const [enrolment, progress, submission, result] = await Promise.all([
@@ -239,7 +270,7 @@ export function courseDeadline(slug: string): number | null {
 /* Waited on: the overview page shows an error if the row is not saved. */
 export async function recordEnrolment(slug: string): Promise<void> {
   const s = current(slug);
-  if (!s) throw new Error("Course progress has not loaded.");
+  if (!s) throw new Error(copyFor(ERRORS).notLoaded);
   if (s.enrolledAt != null) return;
   if (s.preview) {
     s.enrolledAt = Date.now();
@@ -330,7 +361,7 @@ export function readSubmission(slug: string): Submission | null {
    the database refuses a student's change to them or to a marked row. */
 export async function recordSubmission(slug: string, repoUrl: string, videoUrl: string): Promise<Submission> {
   const s = current(slug);
-  if (!s) throw new Error("Course progress has not loaded.");
+  if (!s) throw new Error(copyFor(ERRORS).notLoaded);
   if (s.preview) {
     const now = Date.now();
     s.submission = {

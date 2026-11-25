@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } 
 import Home from './pages/Home.jsx'
 import PrivacyPolicy from './pages/PrivacyPolicy.jsx'
 import { COURSE_BASE } from './courses/index.ts'
+import { isSignedInPath, setSignedInActive } from './a11y/prefs.js'
+import './styles/themes.css'
 
 /* Pages are loaded on demand so the public pages don't download the Supabase client.
    If a page's files can't be fetched (the site was redeployed, or the dev server restarted,
@@ -82,9 +84,18 @@ function useForwardResetLinks() {
   }, [pathname, hash, navigate])
 }
 
+/* The accessibility settings (language, text size, contrast) apply only behind the sign-in.
+   Set during render, not in an effect, so a signed-in page's first paint is already in the
+   chosen language and theme, and leaving for the landing page resets them before it paints. */
+function useSignedInPrefs() {
+  const { pathname } = useLocation()
+  setSignedInActive(isSignedInPath(pathname))
+}
+
 export default function App() {
   useScrollOnNavigate()
   useForwardResetLinks()
+  useSignedInPrefs()
 
   return (
     <Suspense fallback={null}>

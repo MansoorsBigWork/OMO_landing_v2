@@ -4,20 +4,184 @@ import { PortalError, PortalHeader, usePortalUser } from '../components/PortalSh
 import Typeahead from '../components/onboarding/Typeahead.jsx'
 import { completeOnboarding, landingPathFor } from '../lib/auth.js'
 import { normaliseLinkedIn } from '../lib/linkedin.js'
-import { DEGREE_STAGES, GOALS, SECTORS, STAGES } from '../data/student-options.js'
+import { DEGREE_STAGES, localizedOptions } from '../data/student-options.js'
+import { fill, useCopy, useLang } from '../a11y/i18n.ts'
 import '../styles/portal.css'
 import '../styles/onboarding.css'
 
 const MAX_PICKS = 3
 
+const COPY = {
+  en: {
+    title: 'Get set up — OMO',
+    questions: {
+      name: 'What’s your name?',
+      stage: 'Where are you right now?',
+      study: 'Where do you study, and what?',
+      yearGraduated: 'When did you graduate?',
+      yearFinish: 'When do you finish?',
+      goals: 'What are you looking for?',
+      sectors: 'Which sectors interest you?',
+      linkedin: 'Add your LinkedIn',
+    },
+    pickMax: 'You can pick up to 3',
+    pick: 'Pick up to 3',
+    sectorsNote: 'Optional. Pick up to 3',
+    linkedinNote: 'Optional. Paste the link to your profile.',
+    step: 'Step {n} of {total}',
+    progress: 'Onboarding progress',
+    firstName: 'First name',
+    lastName: 'Last name',
+    nameTooLong: '{label} must be 50 characters or fewer',
+    nameChars: 'Use letters, spaces, hyphens and apostrophes only',
+    university: 'University',
+    subject: 'Subject',
+    studyHint: 'Start typing, then pick from the list. Not listed? Just type it in full.',
+    linkedinLabel: 'LinkedIn profile (optional)',
+    back: 'Back',
+    skip: 'Skip',
+    saving: 'Saving...',
+    finish: 'Finish',
+    continue: 'Continue',
+  },
+  fr: {
+    title: 'Configuration — OMO',
+    questions: {
+      name: 'Comment vous appelez-vous ?',
+      stage: 'Où en êtes-vous actuellement ?',
+      study: 'Où étudiez-vous, et quelle matière ?',
+      yearGraduated: 'En quelle année avez-vous obtenu votre diplôme ?',
+      yearFinish: 'Quand terminez-vous vos études ?',
+      goals: 'Que recherchez-vous ?',
+      sectors: 'Quels secteurs vous intéressent ?',
+      linkedin: 'Ajoutez votre LinkedIn',
+    },
+    pickMax: 'Vous pouvez en choisir jusqu’à 3',
+    pick: 'Choisissez-en jusqu’à 3',
+    sectorsNote: 'Facultatif. Choisissez-en jusqu’à 3',
+    linkedinNote: 'Facultatif. Collez le lien vers votre profil.',
+    step: 'Étape {n} sur {total}',
+    progress: 'Progression de la configuration',
+    firstName: 'Prénom',
+    lastName: 'Nom',
+    nameTooLong: '{label} : 50 caractères maximum',
+    nameChars: 'Utilisez uniquement des lettres, des espaces, des traits d’union et des apostrophes',
+    university: 'Université',
+    subject: 'Matière',
+    studyHint: 'Commencez à taper, puis choisissez dans la liste. Absent de la liste ? Saisissez-le en entier.',
+    linkedinLabel: 'Profil LinkedIn (facultatif)',
+    back: 'Retour',
+    skip: 'Passer',
+    saving: 'Enregistrement…',
+    finish: 'Terminer',
+    continue: 'Continuer',
+  },
+  de: {
+    title: 'Einrichtung — OMO',
+    questions: {
+      name: 'Wie heißen Sie?',
+      stage: 'Wo stehen Sie gerade?',
+      study: 'Wo und was studieren Sie?',
+      yearGraduated: 'Wann haben Sie Ihren Abschluss gemacht?',
+      yearFinish: 'Wann schließen Sie ab?',
+      goals: 'Wonach suchen Sie?',
+      sectors: 'Welche Branchen interessieren Sie?',
+      linkedin: 'LinkedIn hinzufügen',
+    },
+    pickMax: 'Sie können bis zu 3 auswählen',
+    pick: 'Wählen Sie bis zu 3 aus',
+    sectorsNote: 'Optional. Wählen Sie bis zu 3 aus',
+    linkedinNote: 'Optional. Fügen Sie den Link zu Ihrem Profil ein.',
+    step: 'Schritt {n} von {total}',
+    progress: 'Fortschritt der Einrichtung',
+    firstName: 'Vorname',
+    lastName: 'Nachname',
+    nameTooLong: '{label} darf höchstens 50 Zeichen lang sein',
+    nameChars: 'Verwenden Sie nur Buchstaben, Leerzeichen, Bindestriche und Apostrophe',
+    university: 'Hochschule',
+    subject: 'Studienfach',
+    studyHint: 'Beginnen Sie zu tippen und wählen Sie aus der Liste. Nicht dabei? Geben Sie den vollständigen Namen ein.',
+    linkedinLabel: 'LinkedIn-Profil (optional)',
+    back: 'Zurück',
+    skip: 'Überspringen',
+    saving: 'Wird gespeichert…',
+    finish: 'Fertig',
+    continue: 'Weiter',
+  },
+  ar: {
+    title: 'الإعداد — OMO',
+    questions: {
+      name: 'ما اسمك؟',
+      stage: 'في أي مرحلة أنت الآن؟',
+      study: 'أين تدرس، وما تخصصك؟',
+      yearGraduated: 'متى تخرجت؟',
+      yearFinish: 'متى تُنهي دراستك؟',
+      goals: 'عمّ تبحث؟',
+      sectors: 'ما القطاعات التي تهمك؟',
+      linkedin: 'أضف حسابك على LinkedIn',
+    },
+    pickMax: 'يمكنك اختيار 3 خيارات كحد أقصى',
+    pick: 'اختر حتى 3 خيارات',
+    sectorsNote: 'اختياري. اختر حتى 3 خيارات',
+    linkedinNote: 'اختياري. الصق رابط ملفك الشخصي.',
+    step: 'الخطوة {n} من {total}',
+    progress: 'تقدّم الإعداد',
+    firstName: 'الاسم الأول',
+    lastName: 'اسم العائلة',
+    nameTooLong: 'يجب ألا يتجاوز {label} 50 حرفًا',
+    nameChars: 'استخدم الحروف والمسافات والشرطات والفواصل العليا فقط',
+    university: 'الجامعة',
+    subject: 'التخصص',
+    studyHint: 'ابدأ بالكتابة ثم اختر من القائمة. غير موجود في القائمة؟ اكتبه كاملًا.',
+    linkedinLabel: 'ملف LinkedIn الشخصي (اختياري)',
+    back: 'رجوع',
+    skip: 'تخطي',
+    saving: 'جارٍ الحفظ…',
+    finish: 'إنهاء',
+    continue: 'متابعة',
+  },
+  'zh-Hans': {
+    title: '设置 — OMO',
+    questions: {
+      name: '你叫什么名字？',
+      stage: '你目前处于哪个阶段？',
+      study: '你在哪里读书，学什么专业？',
+      yearGraduated: '你哪一年毕业的？',
+      yearFinish: '你什么时候毕业？',
+      goals: '你在寻找什么？',
+      sectors: '你对哪些行业感兴趣？',
+      linkedin: '添加你的 LinkedIn',
+    },
+    pickMax: '最多可选 3 项',
+    pick: '最多选择 3 项',
+    sectorsNote: '可选。最多选择 3 项',
+    linkedinNote: '可选。粘贴你的个人主页链接。',
+    step: '第 {n} 步，共 {total} 步',
+    progress: '设置进度',
+    firstName: '名',
+    lastName: '姓',
+    nameTooLong: '{label}不能超过 50 个字符',
+    nameChars: '只能使用字母、空格、连字符和撇号',
+    university: '大学',
+    subject: '专业',
+    studyHint: '开始输入，然后从列表中选择。列表中没有？直接输入全称即可。',
+    linkedinLabel: 'LinkedIn 个人主页（可选）',
+    back: '返回',
+    skip: '跳过',
+    saving: '正在保存…',
+    finish: '完成',
+    continue: '继续',
+  },
+}
+
 // Letters in any language (with accents), spaces, hyphens and apostrophes; must contain a letter
 const NAME_PATTERN = /^[\p{L}\p{M} '’-]*\p{L}[\p{L}\p{M} '’-]*$/u
 
-function nameError(value, label) {
+function nameError(value, label, t) {
   const trimmed = value.trim()
   if (!trimmed) return ''
-  if (trimmed.length > 50) return `${label} must be 50 characters or fewer`
-  if (!NAME_PATTERN.test(trimmed)) return 'Use letters, spaces, hyphens and apostrophes only'
+  if (trimmed.length > 50) return fill(t.nameTooLong, { label })
+  if (!NAME_PATTERN.test(trimmed)) return t.nameChars
   return ''
 }
 
@@ -84,6 +248,9 @@ function Choices({ type, name, options, isChecked, isDisabled, onToggle, labelle
 export default function Onboarding() {
   const navigate = useNavigate()
   const { user, loadError, handleSignOut } = usePortalUser()
+  const t = useCopy(COPY)
+  const lang = useLang()
+  const { STAGES, GOALS, SECTORS } = localizedOptions(lang)
   const [answers, setAnswers] = useState(EMPTY)
   const [stepIndex, setStepIndex] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -100,8 +267,8 @@ export default function Onboarding() {
   const isLast = stepIndex === steps.length - 1
 
   useEffect(() => {
-    document.title = 'Get set up — OMO'
-  }, [])
+    document.title = t.title
+  }, [t])
 
   // The search lists ship with the app but only load here
   useEffect(() => {
@@ -138,8 +305,8 @@ export default function Onboarding() {
     else if (picked.length < MAX_PICKS) update({ [key]: [...picked, value] })
   }
 
-  const firstNameError = nameError(answers.firstName, 'First name')
-  const lastNameError = nameError(answers.lastName, 'Last name')
+  const firstNameError = nameError(answers.firstName, t.firstName, t)
+  const lastNameError = nameError(answers.lastName, t.lastName, t)
   const years = yearOptions(answers.stage)
   const linkedin = normaliseLinkedIn(answers.linkedin)
 
@@ -202,18 +369,13 @@ export default function Onboarding() {
   if (user && (user.role !== 'student' || user.onboardingCompleted)) return <Navigate to={landingPathFor(user)} replace />
 
   const questions = {
-    name: 'What’s your name?',
-    stage: 'Where are you right now?',
-    study: 'Where do you study, and what?',
-    year: answers.stage === 'graduated' ? 'When did you graduate?' : 'When do you finish?',
-    goals: 'What are you looking for?',
-    sectors: 'Which sectors interest you?',
-    linkedin: 'Add your LinkedIn',
+    ...t.questions,
+    year: answers.stage === 'graduated' ? t.questions.yearGraduated : t.questions.yearFinish,
   }
   const notes = {
-    goals: answers.goals.length >= MAX_PICKS ? 'You can pick up to 3' : 'Pick up to 3',
-    sectors: answers.sectors.length >= MAX_PICKS ? 'You can pick up to 3' : 'Optional. Pick up to 3',
-    linkedin: 'Optional. Paste the link to your profile.',
+    goals: answers.goals.length >= MAX_PICKS ? t.pickMax : t.pick,
+    sectors: answers.sectors.length >= MAX_PICKS ? t.pickMax : t.sectorsNote,
+    linkedin: t.linkedinNote,
   }
 
   return (
@@ -223,11 +385,11 @@ export default function Onboarding() {
       <main className="ob-main">
         <form className="ob-card" onSubmit={handleSubmit} noValidate>
           <div className="ob-progress">
-            <p>Step {stepIndex + 1} of {steps.length}</p>
+            <p>{fill(t.step, { n: stepIndex + 1, total: steps.length })}</p>
             <div
               className="ob-progress-bar"
               role="progressbar"
-              aria-label="Onboarding progress"
+              aria-label={t.progress}
               aria-valuemin={1}
               aria-valuemax={steps.length}
               aria-valuenow={stepIndex + 1}
@@ -244,7 +406,7 @@ export default function Onboarding() {
             {step === 'name' && (
               <>
                 <TextField
-                  label="First name"
+                  label={t.firstName}
                   autoComplete="given-name"
                   maxLength={60}
                   value={answers.firstName}
@@ -252,7 +414,7 @@ export default function Onboarding() {
                   error={firstNameError}
                 />
                 <TextField
-                  label="Last name"
+                  label={t.lastName}
                   autoComplete="family-name"
                   maxLength={60}
                   value={answers.lastName}
@@ -276,16 +438,16 @@ export default function Onboarding() {
             {step === 'study' && (
               <>
                 <Typeahead
-                  label="University"
-                  hint="Start typing, then pick from the list. Not listed? Just type it in full."
+                  label={t.university}
+                  hint={t.studyHint}
                   options={reference.providers}
                   loading={!reference.providers}
                   value={answers.university}
                   onChange={(university) => update({ university })}
                 />
                 <Typeahead
-                  label="Subject"
-                  hint="Start typing, then pick from the list. Not listed? Just type it in full."
+                  label={t.subject}
+                  hint={t.studyHint}
                   options={reference.subjects}
                   loading={!reference.subjects}
                   value={answers.subject}
@@ -336,7 +498,7 @@ export default function Onboarding() {
 
             {step === 'linkedin' && (
               <TextField
-                label="LinkedIn profile (optional)"
+                label={t.linkedinLabel}
                 type="url"
                 inputMode="url"
                 autoComplete="url"
@@ -354,16 +516,16 @@ export default function Onboarding() {
           <div className="ob-actions">
             {stepIndex > 0 && (
               <button type="button" className="ob-btn ob-btn-secondary" onClick={() => setStepIndex((i) => i - 1)} disabled={saving}>
-                Back
+                {t.back}
               </button>
             )}
             {(step === 'sectors' || step === 'linkedin') && (
               <button type="button" className="ob-btn ob-btn-ghost" onClick={skip} disabled={saving}>
-                Skip
+                {t.skip}
               </button>
             )}
             <button type="submit" className="ob-btn ob-btn-primary" disabled={!valid || saving}>
-              {isLast ? (saving ? 'Saving...' : 'Finish') : 'Continue'}
+              {isLast ? (saving ? t.saving : t.finish) : t.continue}
             </button>
           </div>
         </form>

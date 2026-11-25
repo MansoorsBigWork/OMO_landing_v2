@@ -29,3 +29,11 @@ export interface Omoship {
     errorMessage: string;
   };
 }
+
+/* The parts of an OMOship that are copy, translated per language in the
+   course's course.ts. Everything else (slug, capacity, status, tools) is
+   shared by every language. */
+export type OmoshipCopy = Pick<
+  Omoship,
+  "sector" | "eyebrow" | "title" | "strapline" | "partner" | "stats" | "description" | "weeksHeading" | "weeks" | "enrol"
+>;

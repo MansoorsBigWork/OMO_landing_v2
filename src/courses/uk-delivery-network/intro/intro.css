@@ -52,6 +52,29 @@
   border-radius: 40px 0 0 40px;
 }
 
+/* The map is an illustration with its own palette: it keeps the standard
+   OMO colours in High contrast and Dark, so its labels and cards stay
+   legible on the light map rather than following the page tokens. */
+html[data-theme] .map-stage-panel {
+  --omo-blue: #0A33A5;
+  --omo-amber: #E8650A;
+  --omo-canvas: #F8F6F0;
+  --omo-ash: #333333;
+  color-scheme: light;
+}
+
+html[data-theme="high"] .map-stage-panel {
+  outline: 2px solid #fff;
+}
+
+/* Arabic: the reading column swaps to the right, so the stage's rounded
+   edge turns to face it. The composition inside stays left to right. */
+@media (min-width: 1025px) {
+  html[dir="rtl"] .map-stage-panel {
+    border-radius: 0 40px 40px 0;
+  }
+}
+
 .map-stage-fit {
   position: absolute;
   left: 0;
@@ -70,7 +93,8 @@
 .intro-reading-inner {
   /* The top padding clears the course ribbon (3.625rem tall when hovered)
      that hangs over the column's top-left corner */
-  padding: 4.5rem 4rem 5rem 1rem;
+  padding-block: 4.5rem 5rem;
+  padding-inline: 1rem 4rem;
   min-width: 0;
 }
 
@@ -214,7 +238,7 @@
   border-radius: 0.5rem;
   background: var(--omo-canvas);
   border: 1px solid var(--omo-canvas-shade);
-  box-shadow: 0 6px 18px rgba(51, 51, 51, 0.14);
+  box-shadow: var(--th-shadow, 0 6px 18px rgba(51, 51, 51, 0.14));
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--omo-ash);
@@ -243,7 +267,7 @@
     transform: none;
     width: auto;
     max-width: none;
-    box-shadow: 0 10px 28px rgba(51, 51, 51, 0.22);
+    box-shadow: var(--th-shadow, 0 10px 28px rgba(51, 51, 51, 0.22));
   }
 }
 
@@ -257,6 +281,7 @@
 }
 
 .question legend {
+  max-width: 100%;
   font-weight: 600;
   padding: 0 0.25rem;
   line-height: 1.4;
@@ -315,6 +340,13 @@
 
 .q-option.is-correct {
   background: var(--omo-blue-tint);
+}
+
+/* High contrast has no tint to show the right answer, so it gets a
+   heavier border instead */
+html[data-theme="high"] .q-option.is-correct {
+  border-width: 3px;
+  border-color: var(--omo-ash);
 }
 
 .question[data-answered] .q-option {
@@ -378,7 +410,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -468,7 +500,8 @@
 /* Closing stats, readable without the stage */
 .closing-stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* Two columns, or one when large text would squeeze the figures */
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
   gap: 1px;
   margin: 0 0 2.5rem;
   background: var(--omo-canvas-shade);
@@ -478,7 +511,8 @@
 
 .closing-stats > div {
   background: var(--omo-canvas);
-  padding: 1rem 1rem 1rem 0.75rem;
+  padding-block: 1rem;
+  padding-inline: 0.75rem 1rem;
 }
 
 .closing-stats dt {
@@ -537,8 +571,9 @@
 
   .progress-rail ul {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 1rem;
+    gap: 0.5rem 1rem;
   }
 
   .rail-dot {

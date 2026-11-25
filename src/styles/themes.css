@@ -1,0 +1,88 @@
+/* ---------- Contrast themes for the signed-in area ----------
+   src/a11y/prefs.js sets <html data-theme="standard|high|dark"> on signed-in pages only.
+   Standard is the site as designed, so the --th-* tokens below exist only in High contrast and
+   Dark. Stylesheets use them with the designed colour as the fallback:
+
+     background:var(--th-surface,#fff);  color:var(--th-text,#1B2140);
+
+   so Standard renders exactly as before. The brand tokens the pages already share (--omo-*,
+   --portal-*) are remapped here too, which themes everything built on them.
+
+   --th-page        page background              --th-text      body text and headings
+   --th-surface     cards, menus, inputs         --th-muted     secondary text
+   --th-surface-2   subtle fills, chips, hover   --th-faint     placeholders, disabled text
+   --th-line        dividers, card borders       --th-line-strong  input and button borders
+   --th-accent      the action colour (buttons, active states); --th-on-accent is text on it
+   --th-link        links and blue emphasis      --th-link-tint    blue-tinted fills (chips, correct answers)
+   --th-danger / --th-danger-bg     errors       --th-success / --th-success-bg   confirmations
+   --th-warn / --th-warn-bg         notices      --th-shadow    box shadows (none in high contrast) */
+
+html[data-theme="high"]{
+  color-scheme:dark;
+  --th-page:#000;--th-surface:#000;--th-surface-2:#000;
+  --th-text:#fff;--th-muted:#fff;--th-faint:#fff;
+  --th-line:#fff;--th-line-strong:#fff;
+  --th-accent:#ffff00;--th-on-accent:#000;
+  --th-link:#ffff00;--th-link-tint:#000;
+  --th-danger:#ff8a8a;--th-danger-bg:#000;
+  --th-success:#7dff9a;--th-success-bg:#000;
+  --th-warn:#ffff00;--th-warn-bg:#000;
+  --th-shadow:none;
+
+  /* site and course tokens */
+  --omo-orange:#ffff00;
+  --omo-amber:#ffff00;--omo-amber-shade:#ffff66;
+  --omo-blue:#ffff00;--omo-blue-tint:#000;
+  --omo-canvas:#000;--omo-canvas-shade:#fff;
+  --omo-ash:#fff;--omo-ash-soft:#fff;
+  --shadow-xs:none;--shadow-sm:none;--shadow-md:none;--shadow-lg:none;
+}
+
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --th-page:#121212;--th-surface:#1c1c1c;--th-surface-2:#262626;
+  --th-text:#ededed;--th-muted:#b0b0b0;--th-faint:#8a8a8a;
+  --th-line:#3d3d3d;--th-line-strong:#5a5a5a;
+  --th-accent:#F26419;--th-on-accent:#fff;
+  --th-link:#9db4ff;--th-link-tint:#1e2740;
+  --th-danger:#ff8a80;--th-danger-bg:#3a1714;
+  --th-success:#7fd69a;--th-success-bg:#12301d;
+  --th-warn:#ffb27a;--th-warn-bg:#3a2210;
+  --th-shadow:0 1px 2px rgba(0,0,0,0.5);
+
+  --omo-amber:#E8650A;--omo-amber-shade:#F07A2A;
+  --omo-blue:#9db4ff;--omo-blue-tint:#1e2740;
+  --omo-canvas:#121212;--omo-canvas-shade:#333;
+  --omo-ash:#ededed;--omo-ash-soft:#b0b0b0;
+  --shadow-xs:0 1px 2px rgba(0,0,0,0.5);--shadow-sm:0 1px 2px rgba(0,0,0,0.5);
+  --shadow-md:0 2px 8px rgba(0,0,0,0.5);--shadow-lg:0 8px 24px rgba(0,0,0,0.6);
+}
+
+/* The portal palette is declared on .portal and .portal-bar, so it's remapped there */
+html[data-theme] :is(.portal, .portal-bar){
+  --portal-navy:var(--th-text,#1B2140);
+  --portal-muted:var(--th-muted,#5F5B55);
+}
+
+html:is([data-theme="high"],[data-theme="dark"]) body{background:var(--th-page);color:var(--th-text);}
+
+/* Course pages declare color-scheme:light; let form controls and scrollbars follow the theme */
+html:is([data-theme="high"],[data-theme="dark"]) .course{color-scheme:dark;}
+
+/* The OMO logo is dark artwork on a transparent background */
+html:is([data-theme="high"],[data-theme="dark"]) .portal-logo{filter:invert(1) hue-rotate(180deg);}
+
+/* High contrast: links and controls are always underlined or outlined, never colour alone */
+html[data-theme="high"] :is(.portal, .course, .portal-bar) a{text-decoration:underline;}
+
+/* ---------- Arabic and Chinese type ----------
+   The site's fonts have no Arabic or Chinese glyphs. Latin text (names, OMO, code) keeps the
+   site's fonts; the script falls through to Noto. Code keeps its monospace font. */
+html:lang(ar) body :not(code, pre, kbd, samp, svg, svg *){
+  font-family:'Archivo','Space Grotesk','Noto Sans Arabic',sans-serif !important;
+}
+html:lang(zh-Hans) body :not(code, pre, kbd, samp, svg, svg *){
+  font-family:'Archivo','Space Grotesk','Noto Sans SC',sans-serif !important;
+}
+/* Arabic and Chinese aren't set in capitals or wide tracking */
+html:is(:lang(ar), :lang(zh-Hans)) body *{letter-spacing:normal !important;}

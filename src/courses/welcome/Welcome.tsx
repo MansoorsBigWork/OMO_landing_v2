@@ -4,6 +4,7 @@ import Slideshow from "./Slideshow";
 import type { Omoship } from "../types";
 import { capture } from "../shared/lib/analytics";
 import { recordWelcomeSeen } from "../shared/lib/progressStore";
+import { useLocalizedOmoship } from "../index";
 import "./welcome.css";
 
 /* Shown once after enrolment: what the student will get out of finishing.
@@ -11,6 +12,7 @@ import "./welcome.css";
 
 export default function Welcome({ omoship }: { omoship: Omoship }) {
   const { transitionTo } = useRouteTransition();
+  const localized = useLocalizedOmoship(omoship);
 
   const onExit = useCallback(
     (kind: "completed" | "skipped", fromSlide: number) => {
@@ -23,5 +25,5 @@ export default function Welcome({ omoship }: { omoship: Omoship }) {
     [omoship, transitionTo],
   );
 
-  return <Slideshow omoship={omoship} onExit={onExit} />;
+  return <Slideshow omoship={localized} onExit={onExit} />;
 }

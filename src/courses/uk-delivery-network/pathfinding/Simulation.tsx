@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import Button from "../../shared/components/Button";
-import { taskCopy } from "./data";
+import { usePathfindingCopy } from "./copy";
 import type { CityGrid, Result, Step } from "./engine/types";
 import type { AlgorithmId } from "./engine/search";
 import { usePlayback, type PlaybackApi } from "./usePlayback";
@@ -26,8 +26,12 @@ interface SimulationProps {
 
 const BLUE = { visited: "rgba(10, 51, 165, 0.14)", frontier: "rgba(10, 51, 165, 0.35)", current: "rgba(10, 51, 165, 0.7)" };
 const AMBER = "#E8650A";
+/* The map keeps its own light colours in every contrast mode, so the
+   depot and delivery markers drawn on it do too */
+const MARKER = { fill: "#F8F6F0", stroke: "#0A33A5", text: "#333333" };
 
 export default function Simulation({ grid, algorithm, autoplay, onApi, onSteps }: SimulationProps) {
+  const { task: taskCopy, fmt } = usePathfindingCopy();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
   const prevCurrent = useRef<number | null>(null);
@@ -145,8 +149,7 @@ export default function Simulation({ grid, algorithm, autoplay, onApi, onSteps }
     [playback],
   );
 
-  const speeds = useMemo(() => taskCopy.speeds.map((s) => ({ label: s, value: parseFloat(s) })), []);
-  const fmt = (n: number) => n.toLocaleString("en-GB");
+  const speeds = useMemo(() => taskCopy.speeds.map((s) => ({ label: s, value: parseFloat(s) })), [taskCopy]);
 
   return (
     <div className="sim">
@@ -169,15 +172,15 @@ export default function Simulation({ grid, algorithm, autoplay, onApi, onSteps }
                 cx={pt.x * grid.cell + grid.cell / 2}
                 cy={pt.y * grid.cell + grid.cell / 2}
                 r="8"
-                fill="var(--omo-canvas)"
-                stroke="var(--omo-blue)"
+                fill={MARKER.fill}
+                stroke={MARKER.stroke}
                 strokeWidth="3"
               />
               <text
                 x={pt.x * grid.cell + (anchor === "start" ? 16 : -16)}
                 y={pt.y * grid.cell + (anchor === "start" ? -8 : 22)}
                 textAnchor={anchor === "start" ? "start" : "end"}
-                fill="var(--omo-ash)"
+                fill={MARKER.text}
                 fillOpacity="0.75"
                 fontSize="15"
                 fontWeight="600"

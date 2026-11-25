@@ -4,9 +4,11 @@ import Simulation from "./Simulation";
 import DarkPanel, { type Phase } from "./DarkPanel";
 import Explain from "./Explain";
 import SortPhase from "./SortPhase";
-import { slides, taskCopy } from "./data";
+import { slides } from "./data";
+import { usePathfindingCopy } from "./copy";
+import { fill } from "../../../a11y/i18n";
 import AmberTransition from "./AmberTransition";
-import { projectTransitionCopy } from "../../ai-interlude/copy";
+import { useProjectTransitionCopy } from "../../ai-interlude/copy";
 import { ukDeliveryNetwork as course } from "../course";
 import gridJson from "./assets/city-grid.json";
 import type { CityGrid } from "./engine/types";
@@ -49,6 +51,12 @@ const normalise = (raw: Partial<SlideTaskState> | undefined): SlideTaskState => 
 
 export default function Pathfinding() {
   const location = useLocation();
+  /* Slide logic (ids, reachability, scores) reads the English slides,
+     which share ids and answers with every translation; what the page
+     shows reads the reader's language. */
+  const copy = usePathfindingCopy();
+  const projectTransitionCopy = useProjectTransitionCopy();
+  const taskCopy = copy.task;
   const [taskState, setTaskState] = useState(() => readTaskState(course.slug, TASK));
   const [overlayGone, setOverlayGone] = useState(false);
   const [phase, setPhase] = useState<Phase>("explain");
@@ -97,7 +105,7 @@ export default function Pathfinding() {
     [setSearchParams],
   );
 
-  const slide = slides[index];
+  const slide = copy.slides[index];
   const state = normalise(taskState[slide.id]);
   const totalSteps = useMemo(() => measureRun(grid, slide.algorithm).totalSteps, [slide.algorithm]);
 
@@ -169,15 +177,19 @@ export default function Pathfinding() {
     [index, totalScore, goToSlide],
   );
 
-  const interludeToast = taskCopy.toastTemplate.replace("{score}", String(totalScore));
+  const interludeToast = fill(taskCopy.toastTemplate, { score: totalScore });
 
-  /* Arrow keys change slides only when focus is outside the dark panel */
+  /* Arrow keys change slides only when focus is outside the dark panel.
+     Forward is the reading direction, so it's the left arrow in Arabic. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest(".dark-panel") || target.closest("input, textarea, select")) return;
-      if (e.key === "ArrowRight" && index < slides.length - 1 && canReach(index + 1)) goToSlide(index + 1);
-      else if (e.key === "ArrowLeft" && index > 0) goToSlide(index - 1);
+      const rtl = document.documentElement.dir === "rtl";
+      const forward = rtl ? "ArrowLeft" : "ArrowRight";
+      const backward = rtl ? "ArrowRight" : "ArrowLeft";
+      if (e.key === forward && index < slides.length - 1 && canReach(index + 1)) goToSlide(index + 1);
+      else if (e.key === backward && index > 0) goToSlide(index - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -188,7 +200,7 @@ export default function Pathfinding() {
       <header className="task-header">
         <span className="task-title">{taskCopy.header}</span>
         <span className="task-progress" aria-live="polite">
-          {taskCopy.progressTemplate.replace("{n}", String(index + 1)).replace("{total}", String(slides.length))}
+          {fill(taskCopy.progressTemplate, { n: copy.fmt(index + 1), total: copy.fmt(slides.length) })}
         </span>
       </header>
 

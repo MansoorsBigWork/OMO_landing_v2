@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { glossary } from "../data";
+import { useIntroContent } from "../data";
 
 /* An inline glossary term: dotted blue underline, definition in a
    popover on hover, focus or click. The definition is always in the
@@ -11,7 +11,7 @@ interface TermPopoverProps {
 }
 
 export default function TermPopover({ slug, display }: TermPopoverProps) {
-  const entry = glossary[slug];
+  const entry = useIntroContent().glossary[slug];
   const id = useId();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);

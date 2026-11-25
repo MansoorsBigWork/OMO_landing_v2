@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useNavigate } from 'react-router'
 import { getCurrentUser, onSignedOut, signOut } from '../lib/auth.js'
+import { PortalError } from './PortalShell.jsx'
 import '../styles/portal.css'
 
 /* Wraps every signed-in route. Loads the user once, sends visitors to /login,
@@ -32,19 +33,7 @@ export default function RequireAuth() {
     navigate('/login', { replace: true })
   }
 
-  if (loadError) {
-    return (
-      <div className="portal">
-        <main className="portal-main">
-          <h1>Something went wrong</h1>
-          <p className="portal-intro">We couldn’t load your account. {loadError}</p>
-          <button type="button" className="portal-signout portal-error-action" onClick={handleSignOut}>
-            Sign out
-          </button>
-        </main>
-      </div>
-    )
-  }
+  if (loadError) return <PortalError message={loadError} onSignOut={handleSignOut} />
   if (user === undefined) return <div className="portal" aria-busy="true" />
   if (user === null) return <Navigate to="/login" replace />
   // Students finish onboarding before any other signed-in page

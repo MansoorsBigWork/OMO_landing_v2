@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { Omoship } from "../types";
-import { companies, welcomeCopy, type WelcomeVisual } from "./copy";
+import { companies, repoExample, welcomeCopy as welcomeCopyTable, type WelcomeVisual } from "./copy";
+import { fill, useCopy, useLang } from "../../a11y/i18n";
 import CountUp from "../shared/motion/CountUp";
 import Spotlight from "../shared/motion/Spotlight";
 
@@ -9,10 +10,11 @@ import Spotlight from "../shared/motion/Spotlight";
    wordmarks and tools as generic glyphs with labels. */
 
 function TimelineVisual({ omoship }: { omoship: Omoship }) {
+  const welcomeCopy = useCopy(welcomeCopyTable);
   return (
     <div className="visual-timeline">
       <span className="sector-chip">{omoship.sector}</span>
-      <div className="timeline-glyph" role="img" aria-label="A two week timeline, day one highlighted">
+      <div className="timeline-glyph" role="img" aria-label={welcomeCopy.timelineLabel}>
         {Array.from({ length: 14 }, (_, i) => (
           <span key={i} className={i === 0 ? "day is-lit" : "day"} />
         ))}
@@ -22,18 +24,21 @@ function TimelineVisual({ omoship }: { omoship: Omoship }) {
 }
 
 function RepoVisual() {
-  const repo = welcomeCopy.repo;
-  const commitCount = parseInt(repo.commits, 10);
-  const commitSuffix = repo.commits.replace(/^\d+\s*/, "");
+  const repo = useCopy(welcomeCopyTable).repo;
+  const lang = useLang();
+  const description = fill(repo.description, {
+    name: repoExample.name,
+    count: repoExample.commits.toLocaleString(lang === "en" ? "en-GB" : lang),
+  });
   return (
     <Spotlight className="visual-repo" >
-      <div role="img" aria-label={`A repository named ${repo.name} with ${repo.commits} and its key files`}>
+      <div role="img" aria-label={description}>
       <div className="repo-head">
         <svg viewBox="0 0 24 24" className="repo-glyph" aria-hidden="true">
           <path d="M5 3.5h11a2.5 2.5 0 0 1 2.5 2.5v12.5H7A2 2 0 0 0 5 20.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
           <path d="M5 20.5V5.5a2 2 0 0 1 2-2" fill="none" stroke="currentColor" strokeWidth="1.8" />
         </svg>
-        <span className="repo-name">{repo.name}</span>
+        <span className="repo-name">{repoExample.name}</span>
         <span className="repo-check">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -43,10 +48,10 @@ function RepoVisual() {
         </span>
       </div>
       <p className="repo-commits">
-        <CountUp to={commitCount} /> {commitSuffix}
+        <CountUp to={repoExample.commits} /> {repo.commitsLabel}
       </p>
       <ul className="repo-files">
-        {repo.files.map((f) => (
+        {repoExample.files.map((f) => (
           <li key={f}>{f}</li>
         ))}
       </ul>
@@ -56,6 +61,7 @@ function RepoVisual() {
 }
 
 function CompaniesVisual() {
+  const welcomeCopy = useCopy(welcomeCopyTable);
   if (companies.length < 3) return null;
   return (
     <div className="visual-companies">
@@ -116,12 +122,12 @@ function ToolsVisual({ omoship }: { omoship: Omoship }) {
 }
 
 function AssessmentVisual() {
-  const a = welcomeCopy.assessment;
+  const a = useCopy(welcomeCopyTable).assessment;
   return (
     <div className="visual-assessment">
       <div className="assessment-cards">
         {a.cards.map((c) => (
-          <Spotlight key={c.title} className="assessment-card">
+          <Spotlight key={c.body} className="assessment-card">
             <h3>{c.title}</h3>
             <p>{c.body}</p>
           </Spotlight>

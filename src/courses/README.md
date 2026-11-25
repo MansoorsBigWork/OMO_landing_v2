@@ -52,6 +52,16 @@ Analytics events go to `window.posthog` when it exists and are dropped otherwise
 2. Reuse `welcome/Welcome` and `ai-interlude/Interlude` by passing the course as the `omoship` prop.
 3. Add one entry to `index.ts`. The portal lists it automatically.
 
+## Translations
+
+Course pages render in the language the student picks in the accessibility panel or the globe button (English, French, German, Arabic, Simplified Chinese). The helpers are in [src/a11y/i18n.ts](../a11y/i18n.ts):
+
+- Copy lives beside the code that shows it, as a `Translations<T>` table with one entry per language and the same keys in each. Components read it with `useCopy(table)`; code outside React uses `copyFor(table)`. `fill(template, values)` fills `{name}` placeholders. Don't mark translated tables `as const`: the type check is what catches a missing language or key.
+- An OMOship's copy (title, stats, description, weeks, enrol labels) is `<course>Copy` in its `course.ts`, registered in `index.ts`. Read it with `useLocalizedOmoship(course)`, or `localizeOmoship(course, lang)` outside React. Slug, capacity, status and tools are shared by every language.
+- Arabic sets `dir="rtl"` on the page, so styles use logical properties (`margin-inline-start`, `inset-inline-end`) and anything that moves left or right (slide transitions, arrow keys, the sections sidebar) flips with it.
+- The copy rules below apply in every language. OMO, OMOship, Kestrel Parcels, place names, tool names and code stay as they are.
+- High contrast and Dark remap the tokens in `tokens.css` (see `src/styles/themes.css`); a colour that isn't a token takes a `var(--th-*, <original>)` so the standard theme is unchanged.
+
 ## Scripts
 
 ```

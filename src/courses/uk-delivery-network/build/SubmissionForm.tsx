@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { starter, submission } from "./data";
+import { starter, useBuildText, type FormError } from "./data";
+import { fill, useLang } from "../../../a11y/i18n";
 import { ukDeliveryNetwork as course } from "../course";
 import { capture } from "../../shared/lib/analytics";
 import { courseDeadline, enrolledAt, readSubmission, recordSubmission, type Submission } from "../../shared/lib/progressStore";
@@ -16,6 +17,9 @@ const REPO_RE = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)\/?$/;
 const VIDEO_RE = /^https:\/\/drive\.google\.com\//;
 const DEADLINE_DAYS = 14;
 
+/* "Deadline: " with the language's colon (French spaces it, Chinese uses a full-width one) */
+const punctColon = (lang: string) => (lang === "fr" ? "{label} : " : lang === "zh-Hans" ? "{label}：" : "{label}: ");
+
 /* The OMOship's fixed deadline when it has one, otherwise 14 days from enrolment */
 export function useDeadline(): { deadline: Date; closed: boolean; hoursLeft: number } {
   return useMemo(() => {
@@ -28,24 +32,28 @@ export function useDeadline(): { deadline: Date; closed: boolean; hoursLeft: num
 }
 
 export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submission) => void }) {
+  const { submission } = useBuildText();
+  const lang = useLang();
+  const locale = lang === "en" ? "en-GB" : lang;
   const [repoUrl, setRepoUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [ownWork, setOwnWork] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  /* Error keys, not messages, so a shown error follows a language change */
+  const [errors, setErrors] = useState<Partial<Record<"repo" | "video" | "ownWork" | "form", FormError>>>({});
   const [checking, setChecking] = useState(false);
   const [done, setDone] = useState<Submission | null>(() => readSubmission(course.slug));
   const { deadline, closed, hoursLeft } = useDeadline();
 
-  const deadlineText = deadline.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const deadlineText = deadline.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
 
   const submit = useCallback(async () => {
-    const next: Record<string, string> = {};
+    const next: Partial<Record<"repo" | "video" | "ownWork", FormError>> = {};
     const repoMatch = repoUrl.trim().match(REPO_RE);
-    if (!repoMatch) next.repo = submission.form.errors.repoPattern;
+    if (!repoMatch) next.repo = "repoPattern";
     else if (repoUrl.trim().replace(/\/$/, "").toLowerCase() === starter.repoUrl.toLowerCase())
-      next.repo = submission.form.errors.repoIsStarter;
-    if (!VIDEO_RE.test(videoUrl.trim())) next.video = submission.form.errors.videoPattern;
-    if (!ownWork) next.ownWork = submission.form.errors.ownWork;
+      next.repo = "repoIsStarter";
+    if (!VIDEO_RE.test(videoUrl.trim())) next.video = "videoPattern";
+    if (!ownWork) next.ownWork = "ownWork";
     if (Object.keys(next).length > 0) {
       setErrors(next);
       capture("build_submission_attempted", { errors: Object.keys(next) });
@@ -62,7 +70,7 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
         /* Offline or rate limited: let it through rather than block the student. */
       }
       if (!reachable) {
-        setErrors({ repo: submission.form.errors.repoUnreachable });
+        setErrors({ repo: "repoUnreachable" });
         capture("build_submission_attempted", { errors: ["repoUnreachable"] });
         return;
       }
@@ -70,7 +78,7 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
       try {
         row = await recordSubmission(course.slug, repoUrl.trim(), videoUrl.trim());
       } catch {
-        setErrors({ form: submission.form.errors.saveFailed });
+        setErrors({ form: "saveFailed" });
         capture("build_submission_attempted", { errors: ["saveFailed"] });
         return;
       }
@@ -92,16 +100,16 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
           <a href={done.videoUrl}>{done.videoUrl}</a>
         </p>
         <p className="bp-muted">
-          {new Date(done.submittedAt).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" })}
+          {new Date(done.submittedAt).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
         </p>
         {done.status === "released" ? (
           <div className="bp-feedback">
             <h4>{submission.form.feedbackTitle}</h4>
-            {done.score !== null && <p>{submission.form.scoreTemplate.replace("{score}", String(done.score))}</p>}
+            {done.score !== null && <p>{fill(submission.form.scoreTemplate, { score: done.score.toLocaleString(locale) })}</p>}
             {done.feedback && <p>{done.feedback}</p>}
           </div>
         ) : (
-          <p>{submission.form.successBody.replace("{n}", String(course.feedbackDays))}</p>
+          <p>{fill(submission.form.successBody, { n: course.feedbackDays.toLocaleString(locale) })}</p>
         )}
         {!closed && done.status === "submitted" && (
           <button type="button" className="bp-link" onClick={() => setDone(null)}>
@@ -115,7 +123,7 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
   if (closed) {
     return (
       <div className="bp-form" role="status">
-        <p>{submission.form.closedTemplate.replace("{date}", deadlineText)}</p>
+        <p>{fill(submission.form.closedTemplate, { date: deadlineText })}</p>
       </div>
     );
   }
@@ -130,9 +138,10 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
       noValidate
     >
       <p className="bp-form-deadline">
-        {submission.form.deadlinePrefix}: {deadlineText}
+        {fill(punctColon(lang), { label: submission.form.deadlinePrefix })}
+        {deadlineText}
         {hoursLeft < 72 && (
-          <strong> · {submission.form.countdownTemplate.replace("{hours}", String(Math.max(hoursLeft, 0)))}</strong>
+          <strong> · {fill(submission.form.countdownTemplate, { hours: Math.max(hoursLeft, 0).toLocaleString(locale) })}</strong>
         )}
       </p>
       <div className="bp-field">
@@ -152,7 +161,7 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
         />
         {errors.repo && (
           <p className="bp-error" id="bp-repo-error">
-            {errors.repo}
+            {submission.form.errors[errors.repo]}
           </p>
         )}
       </div>
@@ -173,7 +182,7 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
         />
         {errors.video && (
           <p className="bp-error" id="bp-video-error">
-            {errors.video}
+            {submission.form.errors[errors.video]}
           </p>
         )}
       </div>
@@ -182,11 +191,11 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
           <input type="checkbox" checked={ownWork} onChange={(e) => setOwnWork(e.target.checked)} />
           <span>{submission.form.ownWork}</span>
         </label>
-        {errors.ownWork && <p className="bp-error">{errors.ownWork}</p>}
+        {errors.ownWork && <p className="bp-error">{submission.form.errors[errors.ownWork]}</p>}
       </div>
       {errors.form && (
         <p className="bp-error" role="alert">
-          {errors.form}
+          {submission.form.errors[errors.form]}
         </p>
       )}
       <button type="submit" className="bp-btn-primary" disabled={checking}>

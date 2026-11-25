@@ -24,6 +24,22 @@
   box-sizing: border-box;
 }
 
+/* Large text on a phone: long words (German compounds, URLs) hyphenate or break instead of
+   widening the page, and fieldsets can shrink below their longest word (browsers default
+   them to min-width: min-content). */
+.course :is(h1, h2, h3, h4, p, li, dt, dd, label, legend, figcaption, button) {
+  overflow-wrap: anywhere; /* unlike break-word, this also lets flex and grid items shrink */
+  hyphens: auto;
+}
+
+.course .btn {
+  max-width: 100%;
+}
+
+.course fieldset {
+  min-width: 0;
+}
+
 /* Restore the browser's own margins and paddings inside the course, which
    was designed against them. */
 :where(.course) :is(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, dd, figure, blockquote, pre, hr, fieldset, legend, menu) {
@@ -77,9 +93,9 @@
 .course-preview-note {
   margin: 0;
   padding: 0.6rem 1.5rem;
-  background: #fff1e8;
-  border-bottom: 1px solid #f6d4bf;
-  color: #b5490f;
+  background: var(--th-warn-bg, #fff1e8);
+  border-bottom: 1px solid var(--th-line, #f6d4bf);
+  color: var(--th-warn, #b5490f);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: center;
@@ -104,8 +120,9 @@
 
 .skip-link {
   position: absolute;
-  left: 4.5rem;
+  inset-inline-start: 4.5rem;
   top: -3rem;
+  max-width: calc(100vw - 5.5rem);
   z-index: 10;
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;
@@ -132,7 +149,7 @@
 }
 
 .rt-cell {
-  background: var(--omo-canvas-shade);
+  background: var(--th-surface-2, var(--omo-canvas-shade));
   opacity: 0;
   transform: scale(0.55);
   transition:
@@ -178,5 +195,5 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--omo-canvas-shade);
+  background: var(--th-surface-2, var(--omo-canvas-shade));
 }

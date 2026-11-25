@@ -2,6 +2,12 @@
    The delivery company, retailer and customer are fictional. Figures are
    real and sourced (Brief 2, Part 5.1). */
 
+import { useCopy, type Translations } from "../../../a11y/i18n";
+import { fr } from "./data.fr";
+import { de } from "./data.de";
+import { ar } from "./data.ar";
+import { zh } from "./data.zh";
+
 export interface IntroQuestion {
   id: string;
   prompt: string;
@@ -334,12 +340,13 @@ export const closingStats: ReadonlyArray<{ value: string; label: string }> = [
   { value: "40 to 55%", label: "of cost in the last mile" },
 ];
 
-export const introCopy = {
+export const introCopy: IntroCopy = {
   pageTitle: "How the UK delivery network works",
   railLabel: "Intro sections",
   stageLabel:
     "Animated map of the UK following one parcel from an order in Sheffield, south to a Milton Keynes warehouse, through depots, an overnight trunk and the national hub, and back to a Sheffield doorstep.",
-  questionLegendPrefix: "Question",
+  questionLabel: "Question {n}",
+  optionLetters: ["A", "B", "C", "D"],
   flashcardsLabel: "Terms from this section",
   flashcardHint: "Select a card to flip it",
   startButton: "Start the next task",
@@ -347,4 +354,113 @@ export const introCopy = {
   remainingTemplate: "{count} remaining",
   correctLabel: "Correct.",
   incorrectLabel: "Not quite.",
-} as const;
+};
+
+/* The map stage's event cards (in the order of EVENTS in MapStage.tsx)
+   and its closing stat cards. */
+export const stageCopy: StageCopy = {
+  events: [
+    { title: "Order placed", body: "Northline Outfitters, 1 item, next-day" },
+    { title: "Order received", body: "Milton Keynes fulfilment centre" },
+    { title: "Picked and packed", body: "Label printed, 1.2 kg declared" },
+    { title: "Collected", body: "640 parcels, Kestrel MK depot" },
+    { title: "Re-rated", body: "Scale reads 2.6 kg, billed at 2.6 kg" },
+    { title: "Trunk departed", body: "MK to national hub, 4,000 parcels" },
+    { title: "Sorted", body: "Chute S, Sheffield cage sealed" },
+    { title: "Out for delivery", body: "Route R5, stop 41 of 142" },
+    { title: "Delivered", body: "Left with neighbour, photo taken" },
+  ],
+  stats: [
+    { value: "4,000", label: "parcels on the night trunk" },
+    { value: "2.6 kg", label: "billed, 1.2 kg declared" },
+    { value: "12,000 / h", label: "sorted at the national hub" },
+    { value: "142", label: "stops on route R5" },
+  ],
+};
+
+/* ---------- Translations ----------
+   The English above holds the structure: section ids, keyframes, question
+   and option ids, the correct answer and which flashcards each section
+   shows. Each other language supplies only its text (data.<lang>.ts),
+   matched to sections by id and to options by position, so saved answers
+   and the shuffled option order are the same in every language. */
+
+export interface IntroCopy {
+  pageTitle: string;
+  railLabel: string;
+  stageLabel: string;
+  questionLabel: string;
+  optionLetters: ReadonlyArray<string>;
+  flashcardsLabel: string;
+  flashcardHint: string;
+  startButton: string;
+  startDisabled: string;
+  remainingTemplate: string;
+  correctLabel: string;
+  incorrectLabel: string;
+}
+
+export interface StageCopy {
+  events: ReadonlyArray<{ title: string; body: string }>;
+  stats: ReadonlyArray<{ value: string; label: string }>;
+}
+
+export interface IntroSectionText {
+  heading: string;
+  body: ReadonlyArray<string>;
+  /* Present when the section has a question; options in the English order */
+  question?: { prompt: string; options: ReadonlyArray<string>; explanation: string };
+}
+
+export interface IntroText {
+  glossary: Record<string, Flashcard>;
+  sections: Record<string, IntroSectionText>;
+  closingStats: ReadonlyArray<{ value: string; label: string }>;
+  copy: IntroCopy;
+  stage: StageCopy;
+}
+
+export interface IntroContent {
+  glossary: Record<string, Flashcard>;
+  sections: ReadonlyArray<IntroSection>;
+  closingStats: ReadonlyArray<{ value: string; label: string }>;
+  copy: IntroCopy;
+  stage: StageCopy;
+}
+
+const english: IntroContent = { glossary, sections, closingStats, copy: introCopy, stage: stageCopy };
+
+function localise(text: IntroText): IntroContent {
+  return {
+    glossary: text.glossary,
+    sections: sections.map((section) => {
+      const t = text.sections[section.id];
+      return {
+        ...section,
+        heading: t.heading,
+        body: t.body,
+        question: section.question && t.question && {
+          ...section.question,
+          prompt: t.question.prompt,
+          options: section.question.options.map((option, i) => ({ id: option.id, label: t.question!.options[i] })),
+          explanation: t.question.explanation,
+        },
+      };
+    }),
+    closingStats: text.closingStats,
+    copy: text.copy,
+    stage: text.stage,
+  };
+}
+
+const introContent: Translations<IntroContent> = {
+  en: english,
+  fr: localise(fr),
+  de: localise(de),
+  ar: localise(ar),
+  "zh-Hans": localise(zh),
+};
+
+export function useIntroContent(): IntroContent {
+  return useCopy(introContent);
+}

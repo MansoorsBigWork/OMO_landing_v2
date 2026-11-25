@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { taskCopy, type AlgorithmSlide, type WalkthroughEntry } from "./data";
+import type { AlgorithmSlide, WalkthroughEntry } from "./data";
+import { usePathfindingCopy } from "./copy";
+import { fill } from "../../../a11y/i18n";
 import type { PlaybackApi } from "./usePlayback";
 
 /* The Explain phase (Brief 4 v2, Part 6): the algorithm's pseudocode in
@@ -51,8 +53,14 @@ function tokenise(line: string): ReactNode[] {
   return out;
 }
 
-const holdMs = (entry: WalkthroughEntry) =>
-  5000 + Math.round(entry.explain.split(/\s+/).length / 10) * 1000;
+/* Hold time grows with the callout's length: words where they're spaced,
+   or about two Chinese characters to a word */
+const holdMs = (entry: WalkthroughEntry) => {
+  const words = /[\u3400-\u9fff]/.test(entry.explain)
+    ? entry.explain.length / 2
+    : entry.explain.split(/\s+/).length;
+  return 5000 + Math.round(words / 10) * 1000;
+};
 
 /* The editor is deliberately independent of manual map playback: only
    Next and Play through, which run the simulation on purpose, move the
@@ -66,6 +74,7 @@ export default function Explain({
   onWalkthroughDone,
   onStartSorting,
 }: ExplainProps) {
+  const { task: taskCopy, fmt } = usePathfindingCopy();
   const entries = slide.walkthrough;
   const [idx, setIdx] = useState(0);
   const [playingThrough, setPlayingThrough] = useState(false);
@@ -144,14 +153,16 @@ export default function Explain({
     };
   }, [playingThrough, playback]);
 
-  /* Keyboard inside the panel: right or Enter for Next, left for Back */
+  /* Keyboard inside the panel: the forward arrow (right, or left in
+     Arabic) or Enter for Next, the other arrow for Back */
   const onKey = useCallback(
     (e: React.KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("button")) return;
-      if (e.key === "ArrowRight" || e.key === "Enter") {
+      const rtl = document.documentElement.dir === "rtl";
+      if (e.key === (rtl ? "ArrowLeft" : "ArrowRight") || e.key === "Enter") {
         e.preventDefault();
         next();
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) {
         e.preventDefault();
         back();
       }
@@ -193,8 +204,8 @@ export default function Explain({
                   <div className="dk-callout" role="note">
                     <p className="dk-callout-title">
                       {entry.from === entry.to
-                        ? taskCopy.editor.lineLabel.replace("{n}", String(entry.from))
-                        : taskCopy.editor.rangeLabel.replace("{a}", String(entry.from)).replace("{b}", String(entry.to))}
+                        ? fill(taskCopy.editor.lineLabel, { n: entry.from })
+                        : fill(taskCopy.editor.rangeLabel, { a: entry.from, b: entry.to })}
                     </p>
                     <p className="dk-callout-body">{entry.explain}</p>
                     {entry.onMap && (
@@ -212,14 +223,12 @@ export default function Explain({
 
       <div className="dk-statusbar">
         <span>
-          {taskCopy.editor.statusStep
-            .replace("{n}", currentStep.toLocaleString("en-GB"))
-            .replace("{total}", totalSteps.toLocaleString("en-GB"))}
+          {fill(taskCopy.editor.statusStep, { n: fmt(currentStep), total: fmt(totalSteps) })}
         </span>
         <span>
           {walkthroughDone
             ? taskCopy.editor.statusDone
-            : taskCopy.editor.statusLine.replace("{n}", String(entry.from))}
+            : fill(taskCopy.editor.statusLine, { n: entry.from })}
         </span>
       </div>
 

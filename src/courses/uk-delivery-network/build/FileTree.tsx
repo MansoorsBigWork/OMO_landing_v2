@@ -1,12 +1,14 @@
 import { useCallback, useId, useRef, useState } from "react";
-import { fileTree, type FileNode } from "./data";
+import { fileTree, type FileNode, type FilePath } from "./data";
 
 /* The starter's file tree, generated from build.ts. Structure and the
    full keyboard grammar (roving tabindex, arrows, Home, End, typeahead)
    are ported from the 21st.dev Tree View starting point, rebuilt
    dependency free and restyled to the dark tokens. Every row shows its
    one-line description when hovered, focused or selected, and carries
-   an EDIT or READ ONLY tag. */
+   an EDIT or READ ONLY tag. File names are the repository's own, so
+   they stay as they are (and left to right) in every language; in a
+   right-to-left page the arrow keys swap, as the tree mirrors. */
 
 interface Row {
   node: FileNode;
@@ -36,7 +38,17 @@ function flatten(
   return out;
 }
 
-export default function FileTree({ label, tags }: { label: string; tags: { edit: string; readonly: string } }) {
+export default function FileTree({
+  label,
+  tags,
+  hint,
+  descriptions,
+}: {
+  label: string;
+  tags: { edit: string; readonly: string };
+  hint: string;
+  descriptions: Record<FilePath, string>;
+}) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(fileTree.map((n) => n.path)));
   const [selected, setSelected] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -63,7 +75,9 @@ export default function FileTree({ label, tags }: { label: string; tags: { edit:
   const onKey = (e: React.KeyboardEvent, row: Row) => {
     const at = rows.findIndex((r) => r.id === row.id);
     const go = (i: number) => rows[i] && focusRow(rows[i].id);
-    switch (e.key) {
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const key = rtl && e.key === "ArrowRight" ? "ArrowLeft" : rtl && e.key === "ArrowLeft" ? "ArrowRight" : e.key;
+    switch (key) {
       case "ArrowDown": e.preventDefault(); go(at + 1); return;
       case "ArrowUp": e.preventDefault(); go(at - 1); return;
       case "ArrowRight":
@@ -131,16 +145,16 @@ export default function FileTree({ label, tags }: { label: string; tags: { edit:
           >
             <span className="bp-tree-caret" aria-hidden="true">
               {row.branch && (
-                <svg viewBox="0 0 12 12" style={{ transform: row.open ? "rotate(90deg)" : undefined }}>
+                <svg viewBox="0 0 12 12" className={row.open ? "is-open" : undefined}>
                   <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               )}
             </span>
-            <span className="bp-tree-name">{node.path}</span>
+            <span className="bp-tree-name" dir="ltr">{node.path}</span>
             {node.tag && (
               <span className={`bp-tag is-${node.tag}`}>{node.tag === "edit" ? tags.edit : tags.readonly}</span>
             )}
-            <span className="bp-tree-desc">{node.description}</span>
+            <span className="bp-tree-desc">{descriptions[node.path as FilePath]}</span>
           </div>
           {row.branch && row.open && (
             <ul role="group" className="bp-tree-group">
@@ -157,8 +171,7 @@ export default function FileTree({ label, tags }: { label: string; tags: { edit:
         {renderNodes(fileTree, 1, null)}
       </ul>
       <span id={hintId} className="visually-hidden">
-        Use the arrow keys to move. Right expands a folder, left collapses it or climbs to its parent. Home and End
-        jump to the ends, and typing a letter jumps to the next name starting with it.
+        {hint}
       </span>
     </div>
   );

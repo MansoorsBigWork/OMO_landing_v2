@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import Button from "../../shared/components/Button";
 import CvPreview from "./CvPreview";
-import { ukDeliveryNetwork as course } from "../course";
+import { ukDeliveryNetwork } from "../course";
+import { useLocalizedOmoship } from "../../index";
 import { isEnrolled, recordEnrolment } from "../../shared/lib/progressStore";
 import { resumePath } from "../resume";
 import "./overview.css";
@@ -12,6 +13,8 @@ import "./overview.css";
    course data file. */
 
 type EnrolState = "idle" | "loading" | "error";
+
+const course = ukDeliveryNetwork;
 
 function useEnrolment() {
   const navigate = useNavigate();
@@ -48,6 +51,7 @@ function EnrolButton({
   onEnrol: () => void;
   errorId: string;
 }) {
+  const course = useLocalizedOmoship(ukDeliveryNetwork);
   /* A full or closed cohort takes no new enrolments; the waitlist itself
      is not built yet, so the button says so and stays disabled. */
   const open = course.status === "open";
@@ -78,6 +82,7 @@ function EnrolButton({
 }
 
 export default function UkDeliveryNetwork() {
+  const course = useLocalizedOmoship(ukDeliveryNetwork);
   const { enrolled, state, submit } = useEnrolment();
 
   return (
@@ -94,8 +99,8 @@ export default function UkDeliveryNetwork() {
       </header>
 
       <dl className="stat-strip">
-        {course.stats.map((stat) => (
-          <div className="stat" key={stat.label}>
+        {course.stats.map((stat, index) => (
+          <div className="stat" key={index}>
             <dt>{stat.label}</dt>
             <dd>{stat.value}</dd>
           </div>
@@ -103,8 +108,8 @@ export default function UkDeliveryNetwork() {
       </dl>
 
       <section className="omoship-description">
-        {course.description.map((paragraph) => (
-          <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+        {course.description.map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
         ))}
       </section>
 
@@ -112,7 +117,7 @@ export default function UkDeliveryNetwork() {
         <h2 id="weeks-heading">{course.weeksHeading}</h2>
         <ol className="timeline">
           {course.weeks.map((week, index) => (
-            <li className="timeline-week" key={week.label}>
+            <li className="timeline-week" key={index}>
               <div className="timeline-rail">
                 <span className="timeline-marker" aria-hidden="true">
                   {index + 1}
@@ -125,8 +130,8 @@ export default function UkDeliveryNetwork() {
                   {week.title}
                 </h3>
                 <ul className="timeline-tasks">
-                  {week.tasks.map((task) => (
-                    <li key={task.slice(0, 32)}>{task}</li>
+                  {week.tasks.map((task, taskIndex) => (
+                    <li key={taskIndex}>{task}</li>
                   ))}
                 </ul>
               </div>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "../shared/components/Button";
 import type { Omoship } from "../types";
-import { resolvePlaceholders, slides, welcomeCopy } from "./copy";
+import { resolvePlaceholders, slidesFor, welcomeCopy as welcomeCopyTable } from "./copy";
+import { fill, useCopy } from "../../a11y/i18n";
 import { capture } from "../shared/lib/analytics";
 import SlideVisual from "./Visuals";
 import BlurWords from "../shared/motion/BlurWords";
@@ -21,6 +22,8 @@ interface SlideshowProps {
 const TRANSITION_MS = 320;
 
 export default function Slideshow({ omoship, onExit }: SlideshowProps) {
+  const welcomeCopy = useCopy(welcomeCopyTable);
+  const slides = slidesFor(welcomeCopy);
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState<{ index: number; dir: 1 | -1 } | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -41,17 +44,18 @@ export default function Slideshow({ omoship, onExit }: SlideshowProps) {
         leaveTimer.current = window.setTimeout(() => setLeaving(null), TRANSITION_MS);
         const slide = slides[clamped];
         setAnnouncement(
-          welcomeCopy.ui.liveRegion
-            .replace("{n}", String(clamped + 1))
-            .replace("{total}", String(slides.length))
-            .replace("{title}", resolvePlaceholders(slide.title, omoship)),
+          fill(welcomeCopy.ui.liveRegion, {
+            n: clamped + 1,
+            total: slides.length,
+            title: resolvePlaceholders(slide.title, omoship),
+          }),
         );
         capture("welcome_viewed", { slide: clamped });
         if (focusPrimary) requestAnimationFrame(() => primaryRef.current?.focus());
         return clamped;
       });
     },
-    [last, omoship],
+    [last, omoship, slides, welcomeCopy],
   );
 
   useEffect(() => {
@@ -70,8 +74,10 @@ export default function Slideshow({ omoship, onExit }: SlideshowProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") goTo(index + 1, true);
-      else if (e.key === "ArrowLeft") goTo(index - 1, true);
+      /* In Arabic the slides run right to left, so the arrows swap */
+      const rtl = document.documentElement.dir === "rtl";
+      if (e.key === "ArrowRight") goTo(index + (rtl ? -1 : 1), true);
+      else if (e.key === "ArrowLeft") goTo(index + (rtl ? 1 : -1), true);
       else if (e.key === "Escape") skip();
     };
     window.addEventListener("keydown", onKey);
@@ -88,7 +94,7 @@ export default function Slideshow({ omoship, onExit }: SlideshowProps) {
         className={`welcome-slide ${state === "current" ? (leaving ? `slide-enter dir-${dir}` : "is-settled") : `slide-exit dir-${dir}`}`}
         role="group"
         aria-roledescription="slide"
-        aria-label={`${i + 1} of ${slides.length}`}
+        aria-label={fill(welcomeCopy.ui.slideLabel, { n: i + 1, total: slides.length })}
         aria-hidden={state === "leaving" || undefined}
       >
         <p className="welcome-eyebrow slide-child" style={{ animationDelay: "60ms" }}>
@@ -123,7 +129,8 @@ export default function Slideshow({ omoship, onExit }: SlideshowProps) {
         const dx = e.changedTouches[0].clientX - start.x;
         const dy = e.changedTouches[0].clientY - start.y;
         if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-          goTo(index + (dx < 0 ? 1 : -1), false);
+          const forward = (dx < 0) !== (document.documentElement.dir === "rtl");
+          goTo(index + (forward ? 1 : -1), false);
         }
       }}
     >
@@ -147,9 +154,10 @@ export default function Slideshow({ omoship, onExit }: SlideshowProps) {
               key={s.id}
               type="button"
               className={`welcome-dot${i === index ? " is-current" : ""}`}
-              aria-label={welcomeCopy.ui.dotLabel
-                .replace("{n}", String(i + 1))
-                .replace("{title}", resolvePlaceholders(s.title, omoship))}
+              aria-label={fill(welcomeCopy.ui.dotLabel, {
+                n: i + 1,
+                title: resolvePlaceholders(s.title, omoship),
+              })}
               aria-current={i === index ? "true" : undefined}
               onClick={() => goTo(i, false)}
             />

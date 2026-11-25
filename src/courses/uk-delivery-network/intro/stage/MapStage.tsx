@@ -1,6 +1,8 @@
 import { memo, useMemo, type CSSProperties, type ReactElement } from "react";
 import { CUES, sceneAt } from "./composition";
 import { MAP_GEO } from "./map-geo";
+import { useIntroContent } from "../data";
+import { useLang } from "../../../../a11y/i18n";
 
 /* The map stage, ported from the Claude Design export (Map Stage Brief A).
    One fixed illustrated UK map, 960 by 1200, that never zooms: routes draw
@@ -51,35 +53,27 @@ const MOTION = {
 
 const at = (k: string, dt: number) => (CUES[k] || 0) + dt;
 
-/* Authored composition data: the event cards, journey stats and clock. */
+/* Authored composition data: the event cards, journey stats and clock.
+   The cards' and stats' text is in data.ts (stageCopy), in this order. */
 type EventType =
   | "order" | "warehouse" | "collection" | "depot" | "trunk" | "hub" | "van" | "delivery" | "alert";
 
 interface StageEvent {
   at: number;
   type: EventType;
-  title: string;
-  body: string;
   time: string;
 }
 
 const EVENTS: StageEvent[] = [
-  { at: at("K1", 0.5), type: "order", title: "Order placed", body: "Northline Outfitters, 1 item, next-day", time: "21:14" },
-  { at: at("K2", 2.4), type: "warehouse", title: "Order received", body: "Milton Keynes fulfilment centre", time: "21:15" },
-  { at: at("K3", 0.8), type: "collection", title: "Picked and packed", body: "Label printed, 1.2 kg declared", time: "21:15" },
-  { at: at("K4", 0.6), type: "depot", title: "Collected", body: "640 parcels, Kestrel MK depot", time: "18:10" },
-  { at: at("K4", 2.6), type: "alert", title: "Re-rated", body: "Scale reads 2.6 kg, billed at 2.6 kg", time: "18:12" },
-  { at: at("K5", 0.8), type: "trunk", title: "Trunk departed", body: "MK to national hub, 4,000 parcels", time: "23:40" },
-  { at: at("K6", 0.8), type: "hub", title: "Sorted", body: "Chute S, Sheffield cage sealed", time: "01:10" },
-  { at: at("K7", 0.6), type: "van", title: "Out for delivery", body: "Route R5, stop 41 of 142", time: "06:45" },
-  { at: at("K7", 5.5), type: "delivery", title: "Delivered", body: "Left with neighbour, photo taken", time: "14:52" },
-];
-
-const STATS: Array<{ value: string; label: string }> = [
-  { value: "4,000", label: "parcels on the night trunk" },
-  { value: "2.6 kg", label: "billed, 1.2 kg declared" },
-  { value: "12,000 / h", label: "sorted at the national hub" },
-  { value: "142", label: "stops on route R5" },
+  { at: at("K1", 0.5), type: "order", time: "21:14" },
+  { at: at("K2", 2.4), type: "warehouse", time: "21:15" },
+  { at: at("K3", 0.8), type: "collection", time: "21:15" },
+  { at: at("K4", 0.6), type: "depot", time: "18:10" },
+  { at: at("K4", 2.6), type: "alert", time: "18:12" },
+  { at: at("K5", 0.8), type: "trunk", time: "23:40" },
+  { at: at("K6", 0.8), type: "hub", time: "01:10" },
+  { at: at("K7", 0.6), type: "van", time: "06:45" },
+  { at: at("K7", 5.5), type: "delivery", time: "14:52" },
 ];
 
 const CLOCKS: Array<[number, string]> = [
@@ -111,27 +105,34 @@ function Glyph({ name, color = OMO.ash, size = 20, x = 0, y = 0 }: { name: Event
   );
 }
 
-function NotificationCard({ ev, y, opacity }: { ev: StageEvent; y: number; opacity: number }) {
+interface CardText {
+  title: string;
+  body: string;
+  dir: "ltr" | "rtl";
+  width: number;
+}
+
+function NotificationCard({ ev, text, y, opacity }: { ev: StageEvent; text: CardText; y: number; opacity: number }) {
   const alert = ev.type === "alert";
   return (
-    <div style={{ position: "absolute", right: 0, top: 0, width: 360, minHeight: 72, boxSizing: "border-box", borderRadius: 12, padding: 16, display: "flex", gap: 12, alignItems: "center",
+    <div dir={text.dir} style={{ position: "absolute", right: 0, top: 0, width: text.width, minHeight: 72, boxSizing: "border-box", borderRadius: 12, padding: 16, display: "flex", gap: 12, alignItems: "center",
       background: "rgba(248,246,240,0.96)", border: "1px solid rgba(51,51,51,0.10)", boxShadow: "inset 0 0 0 2px var(--omo-canvas)", color: OMO.ash, fontFamily: FONT,
       transform: `translateY(${y}px)`, opacity, willChange: "transform, opacity" }}>
       <div style={{ width: 40, height: 40, borderRadius: 10, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", background: alert ? "rgba(232,101,10,0.15)" : "rgba(51,51,51,0.08)" }}>
         <Glyph name={ev.type} color={alert ? OMO.amber : OMO.ash} size={20} />
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, lineHeight: "18px" }}>{ev.title}</div>
-        <div style={{ fontSize: 13, lineHeight: "17px", color: "rgba(51,51,51,0.75)" }}>{ev.body}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, lineHeight: "18px", paddingInlineEnd: 48 }}>{text.title}</div>
+        <div style={{ fontSize: 13, lineHeight: "17px", color: "rgba(51,51,51,0.75)" }}>{text.body}</div>
       </div>
-      <div style={{ position: "absolute", top: 14, right: 16, fontSize: 12, color: "rgba(51,51,51,0.55)", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{ev.time}</div>
+      <div dir="ltr" style={{ position: "absolute", top: 14, insetInlineEnd: 16, fontSize: 12, color: "rgba(51,51,51,0.55)", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{ev.time}</div>
     </div>
   );
 }
 
-function StatCard({ value, label, p }: { value: string; label: string; p: number }) {
+function StatCard({ value, label, p, dir }: { value: string; label: string; p: number; dir: "ltr" | "rtl" }) {
   return (
-    <div style={{ width: 180, height: 96, boxSizing: "border-box", borderRadius: 12, padding: "18px 18px 16px", background: "rgba(248,246,240,0.96)", border: "1px solid rgba(51,51,51,0.10)", boxShadow: "inset 0 0 0 2px var(--omo-canvas)", color: OMO.ash, fontFamily: FONT,
+    <div dir={dir} style={{ width: 180, minHeight: 96, boxSizing: "border-box", borderRadius: 12, padding: "18px 18px 16px", background: "rgba(248,246,240,0.96)", border: "1px solid rgba(51,51,51,0.10)", boxShadow: "inset 0 0 0 2px var(--omo-canvas)", color: OMO.ash, fontFamily: FONT,
       display: "flex", flexDirection: "column", justifyContent: "space-between", opacity: MOTION.enter(p), transform: `translateY(${8 * (1 - MOTION.enter(p))}px)` }}>
       <div style={{ fontSize: 28, fontWeight: 600, lineHeight: "30px", fontVariantNumeric: "tabular-nums" }}>{value}</div>
       <div style={{ fontSize: 12, color: "rgba(51,51,51,0.70)", lineHeight: "14px" }}>{label}</div>
@@ -241,6 +242,17 @@ function RouteTrim({ tool, p, dashed }: { tool: PathTool; p: number; dashed?: bo
 
 export default function MapStage({ T }: { T: number }) {
   const geo = MAP_GEO;
+  const { stage } = useIntroContent();
+  /* Translations run longer than the English the cards were sized for:
+     outside English the cards are wider and spaced further apart. */
+  const lang = useLang();
+  const english = lang === "en";
+  const cardWidth = english ? 360 : 400;
+  const cardText = (ev: StageEvent): CardText => ({
+    ...stage.events[EVENTS.indexOf(ev)],
+    dir: lang === "ar" ? "rtl" : "ltr",
+    width: cardWidth,
+  });
   const routes = useMemo(
     () => ({
       r1: pathTool(geo.routes.r1),
@@ -261,7 +273,7 @@ export default function MapStage({ T }: { T: number }) {
   const enterP = newest ? MOTION.enter((T - newest.at) / 0.24) : 1;
   const exitP = newest ? clamp((T - newest.at) / 0.2, 0, 1) : 1;
   const clearP = clamp((T - at("K8", 0)) / 0.3, 0, 1);
-  const ROW = 84;
+  const ROW = english ? 84 : 96;
   const cards = active.map((ev, i) => {
     let y: number;
     let op: number;
@@ -271,7 +283,7 @@ export default function MapStage({ T }: { T: number }) {
     else return null;
     op *= 1 - clearP;
     y += 8 * clearP;
-    return op > 0.001 ? <NotificationCard key={ev.title} ev={ev} y={y} opacity={op} /> : null;
+    return op > 0.001 ? <NotificationCard key={ev.at} ev={ev} text={cardText(ev)} y={y} opacity={op} /> : null;
   });
 
   /* Routes draw on and stay */
@@ -357,10 +369,10 @@ export default function MapStage({ T }: { T: number }) {
         <rect id="dusk" width={STAGE_W} height={STAGE_H} fill={OMO.ash} opacity={0.06 * duskA} />
       </svg>
       <div style={{ position: "absolute", left: 32, top: 30, fontSize: 13, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: "rgba(51,51,51,0.70)", letterSpacing: 0.5, minHeight: 16 }}>{clockText}</div>
-      <div style={{ position: "absolute", right: 32, top: 32, width: 360, height: 400 }}>{cards}</div>
+      <div style={{ position: "absolute", right: 32, top: 32, width: cardWidth, height: 400 }}>{cards}</div>
       {T >= at("K8", 0.7) && (
         <div style={{ position: "absolute", right: 32, bottom: 32, display: "grid", gridTemplateColumns: "180px 180px", gap: 12 }}>
-          {STATS.map((s, i) => <StatCard key={s.label} value={s.value} label={s.label} p={statP(i)} />)}
+          {stage.stats.map((s, i) => <StatCard key={i} value={s.value} label={s.label} p={statP(i)} dir={lang === "ar" ? "rtl" : "ltr"} />)}
         </div>
       )}
     </div>

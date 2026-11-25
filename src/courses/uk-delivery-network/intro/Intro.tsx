@@ -5,13 +5,10 @@ import { usePlayheadController } from "./stage/usePlayhead";
 import { useSectionTarget } from "./stage/useSectionTarget";
 import Section from "./reading/Section";
 import AmberTransition from "../pathfinding/AmberTransition";
-import { transitionCopy } from "../pathfinding/data";
+import { usePathfindingCopy } from "../pathfinding/copy";
 import ProgressRail from "./reading/ProgressRail";
-import {
-  closingStats,
-  introCopy,
-  sections,
-} from "./data";
+import { sections, useIntroContent } from "./data";
+import { fill } from "../../../a11y/i18n";
 import { ukDeliveryNetwork as course } from "../course";
 import {
   readAnswers,
@@ -27,6 +24,8 @@ import "./intro.css";
 const TOTAL_QUESTIONS = sections.filter((s) => s.question).length;
 
 export default function Intro() {
+  const { copy, closingStats, sections: localSections } = useIntroContent();
+  const transitionCopy = usePathfindingCopy().transition;
   const controller = usePlayheadController();
   const readingRef = useRef<HTMLDivElement>(null);
   const currentIndex = useSectionTarget(controller, readingRef);
@@ -59,16 +58,16 @@ export default function Intro() {
     <div className="intro-page">
       <div className="intro-stage-col">
         <div className="intro-stage-sticky">
-          <Stage controller={controller} label={introCopy.stageLabel} />
+          <Stage controller={controller} label={copy.stageLabel} />
         </div>
       </div>
 
       <div className="intro-reading" ref={readingRef}>
         <ProgressRail currentIndex={currentIndex} answeredIds={answeredIds} />
         <div className="intro-reading-inner">
-          <h1 className="intro-title">{introCopy.pageTitle}</h1>
+          <h1 className="intro-title">{copy.pageTitle}</h1>
 
-          {sections.map((section, i) => (
+          {localSections.map((section, i) => (
             <Section
               key={section.id}
               section={section}
@@ -101,11 +100,8 @@ export default function Intro() {
               }}
             >
               {complete
-                ? introCopy.startButton
-                : `${introCopy.startDisabled} · ${introCopy.remainingTemplate.replace(
-                    "{count}",
-                    String(remaining),
-                  )}`}
+                ? copy.startButton
+                : `${copy.startDisabled} · ${fill(copy.remainingTemplate, { count: remaining })}`}
             </Button>
           </div>
         </div>

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import BoltScene, { CONTINUE_AT, MESSAGE2_AT, CUES } from "./BoltScene";
 import { SCENE_H, SCENE_W } from "./physics";
 import BlurWords from "../shared/motion/BlurWords";
-import { interludeCopy, type InterludeLine } from "./copy";
+import { useInterludeCopy, type InterludeLine } from "./copy";
 import type { Omoship } from "../types";
 import { capture } from "../shared/lib/analytics";
 import { recordInterludeSeen } from "../shared/lib/progressStore";
@@ -18,6 +18,18 @@ import "./interlude.css";
    delay, word gap and rise, with the line entries doubled to match. */
 const WORDS_SLOW = { baseDelay: 240, stagger: 90, durationMs: 960 } as const;
 
+/* The lines sit at fixed heights in the scene, so a language with longer
+   lines sets them smaller rather than letting them wrap into each other.
+   56 scene pixels fits the longest English line. */
+const LINE_SIZE = 56;
+const LINE_FITS = 48;
+const lineSize = (lines: ReadonlyArray<InterludeLine>) => {
+  const longest = Math.max(
+    ...lines.map((line) => line.text.replace("{em}", line.emphasis ?? "").length),
+  );
+  return LINE_SIZE * Math.min(1, LINE_FITS / longest);
+};
+
 function Line({ line, active }: { line: InterludeLine; active: boolean }) {
   if (!line.emphasis) return <>{active ? <BlurWords text={line.text} {...WORDS_SLOW} /> : line.text}</>;
   const [before, after] = line.text.split("{em}");
@@ -31,6 +43,9 @@ function Line({ line, active }: { line: InterludeLine; active: boolean }) {
 }
 
 export default function Interlude({ omoship }: { omoship: Omoship }) {
+  const interludeCopy = useInterludeCopy();
+  const size1 = lineSize(interludeCopy.message1);
+  const size2 = lineSize(interludeCopy.message2);
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as { toast?: string; fromTransition?: boolean } | null;
@@ -159,21 +174,21 @@ export default function Interlude({ omoship }: { omoship: Omoship }) {
       <div className="interlude-text" style={{ left: fit.x, top: fit.y, width: px(SCENE_W) }} aria-hidden="true">
         {msg1Out < 1 && (
           <>
-            <p className="interlude-line" style={{ top: px(150), fontSize: px(56), opacity: (l1On ? 1 : 0) * (1 - msg1Out) }}>
+            <p className="interlude-line" style={{ top: px(150), fontSize: px(size1), opacity: (l1On ? 1 : 0) * (1 - msg1Out) }}>
               {l1On && !reduced ? <BlurWords text={interludeCopy.message1[0].text} {...WORDS_SLOW} /> : interludeCopy.message1[0].text}
             </p>
-            <p className="interlude-line" style={{ top: px(214), fontSize: px(56), opacity: (l2On ? 1 : 0) * (1 - msg1Out) }}>
+            <p className="interlude-line" style={{ top: px(214), fontSize: px(size1), opacity: (l2On ? 1 : 0) * (1 - msg1Out) }}>
               {l2On && <Line line={interludeCopy.message1[1]} active={!reduced} />}
             </p>
           </>
         )}
         {m1On && (
-          <p className="interlude-line" style={{ top: px(reduced ? 300 : 280), fontSize: px(56) }}>
+          <p className="interlude-line" style={{ top: px(reduced ? 300 : 280), fontSize: px(size2) }}>
             {!reduced ? <BlurWords text={interludeCopy.message2[0].text} {...WORDS_SLOW} /> : interludeCopy.message2[0].text}
           </p>
         )}
         {m2On && (
-          <p className="interlude-line" style={{ top: px(reduced ? 364 : 344), fontSize: px(56) }}>
+          <p className="interlude-line" style={{ top: px(reduced ? 364 : 344), fontSize: px(size2) }}>
             <Line line={interludeCopy.message2[1]} active={!reduced} />
           </p>
         )}

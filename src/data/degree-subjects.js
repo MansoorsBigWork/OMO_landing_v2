@@ -1,5 +1,6 @@
 /* Common UK degree subjects, for the profile form. Alphabetical; "Other" is
-   added by the form so a student can type their course in. */
+   added by the form so a student can type their course in. The English name
+   is what's saved; subjectLabel() shows it in the signed-in language. */
 export const DEGREE_SUBJECTS = [
   'Accounting',
   'Accounting and Finance',
@@ -63,3 +64,75 @@ export const DEGREE_SUBJECTS = [
   'Statistics',
   'Web Development',
 ]
+
+// English name → [French, German, Arabic, Simplified Chinese]
+const TRANSLATIONS = {
+  Accounting: ['Comptabilité', 'Rechnungswesen', 'المحاسبة', '会计'],
+  'Accounting and Finance': ['Comptabilité et finance', 'Rechnungswesen und Finanzen', 'المحاسبة والمالية', '会计与金融'],
+  'Aerospace Engineering': ['Ingénierie aérospatiale', 'Luft- und Raumfahrttechnik', 'هندسة الطيران والفضاء', '航空航天工程'],
+  Architecture: ['Architecture', 'Architektur', 'العمارة', '建筑学'],
+  'Artificial Intelligence': ['Intelligence artificielle', 'Künstliche Intelligenz', 'الذكاء الاصطناعي', '人工智能'],
+  Biochemistry: ['Biochimie', 'Biochemie', 'الكيمياء الحيوية', '生物化学'],
+  Biology: ['Biologie', 'Biologie', 'علم الأحياء', '生物学'],
+  'Biomedical Science': ['Sciences biomédicales', 'Biomedizin', 'العلوم الطبية الحيوية', '生物医学'],
+  'Business Analytics': ['Analyse commerciale', 'Business Analytics', 'تحليلات الأعمال', '商业分析'],
+  'Business and Management': ['Commerce et management', 'Betriebswirtschaft und Management', 'الأعمال والإدارة', '商业与管理'],
+  'Business Information Systems': ['Systèmes d’information de gestion', 'Wirtschaftsinformatik', 'نظم معلومات الأعمال', '商业信息系统'],
+  'Chemical Engineering': ['Génie chimique', 'Chemieingenieurwesen', 'الهندسة الكيميائية', '化学工程'],
+  Chemistry: ['Chimie', 'Chemie', 'الكيمياء', '化学'],
+  'Civil Engineering': ['Génie civil', 'Bauingenieurwesen', 'الهندسة المدنية', '土木工程'],
+  'Computer Science': ['Informatique', 'Informatik', 'علوم الحاسوب', '计算机科学'],
+  'Computer Science with Artificial Intelligence': ['Informatique et intelligence artificielle', 'Informatik mit Schwerpunkt Künstliche Intelligenz', 'علوم الحاسوب مع الذكاء الاصطناعي', '计算机科学（人工智能方向）'],
+  Computing: ['Informatique appliquée', 'Angewandte Informatik', 'الحوسبة', '计算机'],
+  'Creative Computing': ['Informatique créative', 'Kreative Informatik', 'الحوسبة الإبداعية', '创意计算'],
+  'Cyber Security': ['Cybersécurité', 'Cybersicherheit', 'الأمن السيبراني', '网络安全'],
+  'Data Science': ['Science des données', 'Data Science', 'علم البيانات', '数据科学'],
+  Design: ['Design', 'Design', 'التصميم', '设计'],
+  'Digital Marketing': ['Marketing numérique', 'Digitales Marketing', 'التسويق الرقمي', '数字营销'],
+  Economics: ['Économie', 'Volkswirtschaftslehre', 'الاقتصاد', '经济学'],
+  'Economics and Finance': ['Économie et finance', 'Volkswirtschaft und Finanzen', 'الاقتصاد والمالية', '经济与金融'],
+  'Electrical and Electronic Engineering': ['Génie électrique et électronique', 'Elektro- und Informationstechnik', 'الهندسة الكهربائية والإلكترونية', '电气与电子工程'],
+  'Electronic Engineering': ['Génie électronique', 'Elektrotechnik', 'الهندسة الإلكترونية', '电子工程'],
+  Engineering: ['Ingénierie', 'Ingenieurwesen', 'الهندسة', '工程学'],
+  English: ['Anglais', 'Anglistik', 'اللغة الإنجليزية', '英语'],
+  'Environmental Science': ['Sciences de l’environnement', 'Umweltwissenschaften', 'العلوم البيئية', '环境科学'],
+  Finance: ['Finance', 'Finanzwesen', 'المالية', '金融'],
+  'Game Design and Development': ['Conception et développement de jeux vidéo', 'Spieldesign und -entwicklung', 'تصميم الألعاب وتطويرها', '游戏设计与开发'],
+  Geography: ['Géographie', 'Geografie', 'الجغرافيا', '地理学'],
+  History: ['Histoire', 'Geschichte', 'التاريخ', '历史学'],
+  'Human Resource Management': ['Gestion des ressources humaines', 'Personalmanagement', 'إدارة الموارد البشرية', '人力资源管理'],
+  'Industrial Design': ['Design industriel', 'Industriedesign', 'التصميم الصناعي', '工业设计'],
+  'Information Technology': ['Technologies de l’information', 'Informationstechnik', 'تقنية المعلومات', '信息技术'],
+  'International Business': ['Commerce international', 'Internationale Betriebswirtschaft', 'الأعمال الدولية', '国际商务'],
+  'International Relations': ['Relations internationales', 'Internationale Beziehungen', 'العلاقات الدولية', '国际关系'],
+  Law: ['Droit', 'Rechtswissenschaft', 'القانون', '法学'],
+  'Logistics and Supply Chain Management': ['Logistique et gestion de la chaîne d’approvisionnement', 'Logistik und Supply-Chain-Management', 'اللوجستيات وإدارة سلاسل الإمداد', '物流与供应链管理'],
+  Management: ['Management', 'Management', 'الإدارة', '管理学'],
+  Marketing: ['Marketing', 'Marketing', 'التسويق', '市场营销'],
+  Mathematics: ['Mathématiques', 'Mathematik', 'الرياضيات', '数学'],
+  'Mathematics and Computer Science': ['Mathématiques et informatique', 'Mathematik und Informatik', 'الرياضيات وعلوم الحاسوب', '数学与计算机科学'],
+  'Mathematics and Statistics': ['Mathématiques et statistiques', 'Mathematik und Statistik', 'الرياضيات والإحصاء', '数学与统计学'],
+  'Mechanical Engineering': ['Génie mécanique', 'Maschinenbau', 'الهندسة الميكانيكية', '机械工程'],
+  Mechatronics: ['Mécatronique', 'Mechatronik', 'الميكاترونكس', '机电一体化'],
+  'Media and Communications': ['Médias et communication', 'Medien und Kommunikation', 'الإعلام والاتصال', '媒体与传播'],
+  'Operations Management': ['Gestion des opérations', 'Operations Management', 'إدارة العمليات', '运营管理'],
+  Philosophy: ['Philosophie', 'Philosophie', 'الفلسفة', '哲学'],
+  'Philosophy, Politics and Economics': ['Philosophie, politique et économie', 'Philosophie, Politik und Wirtschaft', 'الفلسفة والسياسة والاقتصاد', '哲学、政治与经济学'],
+  Physics: ['Physique', 'Physik', 'الفيزياء', '物理学'],
+  Politics: ['Science politique', 'Politikwissenschaft', 'العلوم السياسية', '政治学'],
+  'Product Design': ['Design de produits', 'Produktdesign', 'تصميم المنتجات', '产品设计'],
+  'Project Management': ['Gestion de projet', 'Projektmanagement', 'إدارة المشاريع', '项目管理'],
+  Psychology: ['Psychologie', 'Psychologie', 'علم النفس', '心理学'],
+  Robotics: ['Robotique', 'Robotik', 'الروبوتات', '机器人学'],
+  'Software Engineering': ['Génie logiciel', 'Softwaretechnik', 'هندسة البرمجيات', '软件工程'],
+  Sociology: ['Sociologie', 'Soziologie', 'علم الاجتماع', '社会学'],
+  Statistics: ['Statistiques', 'Statistik', 'الإحصاء', '统计学'],
+  'Web Development': ['Développement web', 'Webentwicklung', 'تطوير الويب', '网页开发'],
+}
+
+const COLUMN = { fr: 0, de: 1, ar: 2, 'zh-Hans': 3 }
+
+/* A saved subject in `lang`; anything typed in under Other is shown as typed */
+export function subjectLabel(subject, lang) {
+  return lang in COLUMN ? (TRANSLATIONS[subject]?.[COLUMN[lang]] ?? subject) : subject
+}

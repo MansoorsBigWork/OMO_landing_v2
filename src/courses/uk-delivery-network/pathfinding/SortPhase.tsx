@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  taskCopy,
-  type AlgorithmSlide,
-  type Statement,
-  type StatementKind,
-} from "./data";
+import type { AlgorithmSlide, StatementKind } from "./data";
+import { usePathfindingCopy } from "./copy";
+import { fill } from "../../../a11y/i18n";
 import { studentSeed, type SlideTaskState } from "../../shared/lib/progressStore";
 import { seededShuffle } from "../../shared/lib/shuffle";
 import { ukDeliveryNetwork as course } from "../course";
@@ -26,9 +23,10 @@ interface SortPhaseProps {
 }
 
 const KINDS: StatementKind[] = ["strength", "weakness", "na"];
+/* Cards leave toward their button: Strength sits first in the reading
+   direction, so on the right in Arabic */
 const EXIT: Record<StatementKind, string> = { strength: "exit-left", na: "exit-down", weakness: "exit-right" };
-const KIND_LABEL = (k: StatementKind) =>
-  k === "strength" ? taskCopy.sort.strength : k === "weakness" ? taskCopy.sort.weakness : taskCopy.sort.na;
+const EXIT_RTL: Record<StatementKind, string> = { strength: "exit-right", na: "exit-down", weakness: "exit-left" };
 
 interface Mark {
   ok: boolean;
@@ -36,6 +34,9 @@ interface Mark {
 }
 
 export default function SortPhase({ slide, state, onState, onChecked, isLast, onNext }: SortPhaseProps) {
+  const { task: taskCopy, fmt } = usePathfindingCopy();
+  const KIND_LABEL = (k: StatementKind) =>
+    k === "strength" ? taskCopy.sort.strength : k === "weakness" ? taskCopy.sort.weakness : taskCopy.sort.na;
   /* Shuffled per student and slide, and stable across reloads, so the
      decided count still points at the right next statement */
   const statements = useMemo(
@@ -56,7 +57,7 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
   const decide = useCallback(
     (kind: StatementKind) => {
       if (!current || done) return;
-      setLeaving({ id: current.id, dir: EXIT[kind] });
+      setLeaving({ id: current.id, dir: (document.documentElement.dir === "rtl" ? EXIT_RTL : EXIT)[kind] });
       window.clearTimeout(leaveTimer.current);
       leaveTimer.current = window.setTimeout(() => setLeaving(null), 240);
       onState({
@@ -66,7 +67,7 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
       });
       setAnnounce(`${current.text}. ${KIND_LABEL(kind)}.`);
     },
-    [current, done, onState, state],
+    [current, done, onState, state, taskCopy],
   );
 
   const undo = useCallback(() => {
@@ -122,8 +123,12 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
       locked: revealed ? statements.map((s) => s.id) : locked,
     });
     onChecked(attempt, correct);
-    setAnnounce(revealed ? taskCopy.sort.revealed : `${correct} of ${statements.length} correct.`);
-  }, [done, onChecked, onState, state, statements]);
+    setAnnounce(
+      revealed
+        ? taskCopy.sort.revealed
+        : fill(taskCopy.sort.correctTemplate, { n: fmt(correct), total: fmt(statements.length) }),
+    );
+  }, [done, onChecked, onState, state, statements, taskCopy, fmt]);
 
   /* Keys 1, 2, 3 decide and Backspace undoes from anywhere while the
      deck is up; arrows move focus across the three buttons. */
@@ -153,7 +158,9 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
       const at = list.indexOf(document.activeElement as HTMLButtonElement);
       if (e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === "ArrowRight") {
         e.preventDefault();
-        const delta = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        // The buttons run right to left in Arabic, so the arrows swap
+        const flip = document.documentElement.dir === "rtl" ? -1 : 1;
+        const delta = (e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0) * flip;
         const next = e.key === "ArrowDown" ? 2 : Math.max(0, Math.min(list.length - 1, (at < 0 ? 0 : at) + delta));
         list[next]?.focus();
       }
@@ -186,9 +193,7 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
             aria-valuemin={0}
             aria-valuemax={statements.length}
             aria-valuenow={decidedCount}
-            aria-valuetext={taskCopy.sort.progressSr
-              .replace("{n}", String(decidedCount))
-              .replace("{total}", String(statements.length))}
+            aria-valuetext={fill(taskCopy.sort.progressSr, { n: fmt(decidedCount), total: fmt(statements.length) })}
           >
             {statements.map((s, i) => (
               <span
@@ -203,7 +208,7 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
           {leavingCard && (
             <div className={`dk-statement-card ${leaving?.dir}`} aria-hidden="true">
               <p className="dk-card-label">
-                {taskCopy.sort.statementLabel.replace("{n}", String(decidedCount))}
+                {fill(taskCopy.sort.statementLabel, { n: fmt(decidedCount) })}
               </p>
               <p className="dk-card-text">{leavingCard.text}</p>
             </div>
@@ -211,7 +216,7 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
           {current && (
             <div className={`dk-statement-card${leaving ? " rise-in" : ""}`}>
               <p className="dk-card-label">
-                {taskCopy.sort.statementLabel.replace("{n}", String(decidedCount + 1))}
+                {fill(taskCopy.sort.statementLabel, { n: fmt(decidedCount + 1) })}
               </p>
               <p className="dk-card-text">{current.text}</p>
             </div>
@@ -307,7 +312,7 @@ export default function SortPhase({ slide, state, onState, onChecked, isLast, on
             ? taskCopy.sort.revealed
             : checksLeft === 1
               ? taskCopy.sort.oneCheckLeft
-              : taskCopy.sort.checksLeftTemplate.replace("{n}", String(checksLeft))}
+              : fill(taskCopy.sort.checksLeftTemplate, { n: fmt(checksLeft) })}
         </span>
         {done || state.locked.length === statements.length ? (
           <button

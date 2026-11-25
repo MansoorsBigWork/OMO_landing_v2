@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { useLocation } from "react-router";
 import {
-  aiBox,
-  buildCopy,
-  getCode,
-  memo,
-  plannerContract,
-  prerequisites,
-  rulesBox,
+  getCodeFixed,
+  plannerCode,
+  plannerFunctions,
+  prerequisiteItems,
+  scenarios,
   sections,
-  simFiles,
+  simFileNames,
   starter,
-  submission,
+  useBuildText,
 } from "./data";
+import { useLang, type Lang } from "../../../a11y/i18n";
 import { ukDeliveryNetwork as course } from "../course";
 import { Callout, ChecklistItem, CodeBlock, StatusChip } from "./components";
 import FileTree from "./FileTree";
@@ -26,6 +25,17 @@ import "./build.css";
    the OMOship. Dark on the dk tokens; five sections; everything quoted
    from the starter at v1.0.0. */
 
+/* Punctuation around the run-in headings and the events sentence. French
+   spaces its colon; Chinese uses full-width marks. */
+const LATIN_PUNCTUATION = { stop: ".", colon: ": ", between: ". " };
+const PUNCTUATION: Record<Lang, typeof LATIN_PUNCTUATION> = {
+  en: LATIN_PUNCTUATION,
+  de: LATIN_PUNCTUATION,
+  ar: LATIN_PUNCTUATION,
+  fr: { stop: ".", colon: " : ", between: ". " },
+  "zh-Hans": { stop: "。", colon: "：", between: "。" },
+};
+
 
 function Section({
   meta,
@@ -33,6 +43,7 @@ function Section({
   onToggleRead,
   children,
 }: PropsWithChildren<{ meta: (typeof sections)[number]; read: boolean; onToggleRead: (id: string) => void }>) {
+  const t = useBuildText();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -55,7 +66,7 @@ function Section({
         <span className="bp-num" aria-hidden="true">
           {meta.number}
         </span>
-        {meta.title}
+        {t.sections[meta.id].title}
       </h2>
       {children}
       <button
@@ -67,15 +78,20 @@ function Section({
         {read && (
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         )}
-        {read ? buildCopy.markedRead : buildCopy.markRead}
+        {read ? t.markedRead : t.markRead}
       </button>
     </section>
   );
 }
 
 export default function Build() {
+  const t = useBuildText();
+  const lang = useLang();
+  const locale = lang === "en" ? "en-GB" : lang;
+  const punct = PUNCTUATION[lang];
+  const { prerequisites, memo, getCode, codebase, simFiles, contract, rules, ai, submission } = t;
   const [state, setState] = useState(() => readBuildState(course.slug));
-  const [current, setCurrent] = useState(sections[0].id);
+  const [current, setCurrent] = useState<string>(sections[0].id);
   const [submitted, setSubmitted] = useState(() => readSubmission(course.slug));
   const saveTimer = useRef(0);
   const stateRef = useRef(state);
@@ -147,22 +163,22 @@ export default function Build() {
   );
 
   const status = useMemo(() => {
-    if (submitted?.status === "released") return buildCopy.status.graded;
-    if (submitted) return buildCopy.status.submitted;
+    if (submitted?.status === "released") return t.status.graded;
+    if (submitted) return t.status.submitted;
     if (state.prereqs.length > 0 || state.readSections.length > 0 || state.scroll > 0)
-      return buildCopy.status.inProgress;
-    return buildCopy.status.notStarted;
+      return t.status.inProgress;
+    return t.status.notStarted;
   }, [submitted, state]);
 
   return (
     <div className="build-page">
       <header className="bp-header">
-        <span className="bp-title">{buildCopy.header}</span>
+        <span className="bp-title">{t.header}</span>
         <StatusChip label={status} />
       </header>
 
       <div className="bp-columns">
-        <nav className="bp-nav" aria-label={buildCopy.navLabel}>
+        <nav className="bp-nav" aria-label={t.navLabel}>
           <ul>
             {sections.map((s) => (
               <li key={s.id}>
@@ -170,7 +186,7 @@ export default function Build() {
                   {state.readSections.includes(s.id) && (
                     <svg viewBox="0 0 24 24" className="bp-nav-tick" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   )}
-                  {s.navLabel}
+                  {t.sections[s.id].navLabel}
                 </a>
               </li>
             ))}
@@ -181,12 +197,12 @@ export default function Build() {
           <Section meta={sections[0]} read={state.readSections.includes("prerequisites")} onToggleRead={toggleRead}>
             <p>{prerequisites.intro}</p>
             <ul className="bp-checklist">
-              {prerequisites.items.map((item) => (
+              {prerequisiteItems.map((item) => (
                 <ChecklistItem key={item.id} id={item.id} checked={state.prereqs.includes(item.id)} onToggle={togglePrereq}>
                   <strong>
-                    <a href={item.link}>{item.name}</a>
+                    <a href={item.link}>{prerequisites.items[item.id].name}</a>
                   </strong>
-                  <span className="bp-muted"> {item.why}</span>
+                  <span className="bp-muted"> {prerequisites.items[item.id].why}</span>
                   {item.verify && <CodeBlock code={item.verify} />}
                 </ChecklistItem>
               ))}
@@ -207,14 +223,14 @@ export default function Build() {
               <table className="bp-table">
                 <thead>
                   <tr>
-                    <th scope="col">Measure</th>
-                    <th scope="col">Weight</th>
-                    <th scope="col">Why</th>
+                    <th scope="col">{memo.columns.measure}</th>
+                    <th scope="col">{memo.columns.weight}</th>
+                    <th scope="col">{memo.columns.why}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {memo.scoring.map((row) => (
-                    <tr key={row.measure}>
+                  {memo.scoring.map((row, i) => (
+                    <tr key={i}>
                       <td>{row.measure}</td>
                       <td>{row.weight}</td>
                       <td className="bp-muted">{row.note}</td>
@@ -232,7 +248,7 @@ export default function Build() {
               <p className="bp-repo-name">
                 {starter.name} <span className="bp-tagpill">{starter.tag}</span>
               </p>
-              <p className="bp-muted">{starter.description}</p>
+              <p className="bp-muted">{getCode.starterDescription}</p>
               <p>
                 <a className="bp-link" href={starter.repoUrl} target="_blank" rel="noreferrer">
                   {getCode.viewRepoLink}
@@ -259,7 +275,7 @@ export default function Build() {
             <p className="bp-muted">{getCode.cloneTip}</p>
             <h3>{getCode.runTitle}</h3>
             <p>{getCode.runBody}</p>
-            {getCode.runSteps.map((cmd) => (
+            {getCodeFixed.runSteps.map((cmd) => (
               <CodeBlock key={cmd} code={cmd} />
             ))}
             <figure className="bp-figure">
@@ -267,92 +283,100 @@ export default function Build() {
               <figcaption className="bp-muted">{getCode.viewerCaption}</figcaption>
             </figure>
             <h3>{getCode.scoreTitle}</h3>
-            <CodeBlock code={getCode.scoreCommand} />
-            <CodeBlock code={getCode.naiveOutput} label="score.json" copyable={false} />
+            <CodeBlock code={getCodeFixed.scoreCommand} />
+            <CodeBlock code={getCodeFixed.naiveOutput} label="score.json" copyable={false} />
             <p>{getCode.scoreNote}</p>
             <h3>{getCode.scenariosTitle}</h3>
             <div className="bp-table-wrap">
               <table className="bp-table">
                 <thead>
                   <tr>
-                    <th scope="col">Scenario</th>
-                    <th scope="col">Vans</th>
-                    <th scope="col">Deliveries</th>
-                    <th scope="col">Character</th>
+                    <th scope="col">{getCode.columns.scenario}</th>
+                    <th scope="col">{getCode.columns.vans}</th>
+                    <th scope="col">{getCode.columns.deliveries}</th>
+                    <th scope="col">{getCode.columns.character}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {getCode.scenarios.map((s) => (
+                  {scenarios.map((s) => (
                     <tr key={s.id}>
                       <td>
-                        {s.id} <span className="bp-muted">{s.name}</span>
+                        <span dir="ltr">{s.id}</span> <span className="bp-muted">{getCode.scenarios[s.id].name}</span>
                       </td>
-                      <td>{s.vans}</td>
-                      <td>{s.deliveries}</td>
-                      <td className="bp-muted">{s.character}</td>
+                      <td>{s.vans.toLocaleString(locale)}</td>
+                      <td>{s.deliveries.toLocaleString(locale)}</td>
+                      <td className="bp-muted">{getCode.scenarios[s.id].character}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p>
-              <strong>{getCode.eventsTitle}.</strong>{" "}
+              <strong>
+                {getCode.eventsTitle}
+                {punct.stop}
+              </strong>{" "}
               {getCode.events.map((e, i) => (
-                <span key={e.name}>
-                  <em className="bp-term">{e.name}</em>: {e.plain}
-                  {i < getCode.events.length - 1 ? ". " : "."}
+                <span key={i}>
+                  <em className="bp-term">{e.name}</em>
+                  {punct.colon}
+                  {e.plain}
+                  {i < getCode.events.length - 1 ? punct.between : punct.stop}
                 </span>
               ))}
             </p>
           </Section>
 
           <Section meta={sections[3]} read={state.readSections.includes("codebase")} onToggleRead={toggleRead}>
-            <FileTree label={sections[3].title} tags={{ edit: "EDIT", readonly: "READ ONLY" }} />
+            <FileTree label={t.sections.codebase.title} tags={codebase.tags} hint={codebase.treeHint} descriptions={codebase.files} />
             <h3>{simFiles.title}</h3>
             <p className="bp-muted">{simFiles.intro}</p>
             <dl className="bp-simfiles">
-              {simFiles.files.map((f) => (
-                <div key={f.name}>
-                  <dt>{f.name}</dt>
-                  <dd>{f.text}</dd>
+              {simFileNames.map((name) => (
+                <div key={name}>
+                  <dt dir="ltr">{name}</dt>
+                  <dd>{simFiles.files[name]}</dd>
                 </div>
               ))}
             </dl>
-            <h3>{plannerContract.title}</h3>
-            <CodeBlock code={plannerContract.code} label="src/sim/types.ts" copyable={false} />
+            <h3>{contract.title}</h3>
+            <CodeBlock code={plannerCode} label="src/sim/types.ts" copyable={false} />
             <div className="bp-functions">
-              {plannerContract.functions.map((fn) => (
-                <article key={fn.name} className="bp-function">
-                  <h4>
-                    <code>{fn.name}</code>
-                  </h4>
-                  <dl>
-                    <dt>When</dt>
-                    <dd>{fn.when}</dd>
-                    <dt>Receives</dt>
-                    <dd>{fn.receives}</dd>
-                    <dt>Returns</dt>
-                    <dd>{fn.returns}</dd>
-                    <dt>The stub</dt>
-                    <dd>{fn.stub}</dd>
-                  </dl>
-                  <ul className="bp-prompts">
-                    {fn.prompts.map((p) => (
-                      <li key={p.slice(0, 24)}>{p}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+              {plannerFunctions.map((name) => {
+                const fn = contract.functions[name];
+                return (
+                  <article key={name} className="bp-function">
+                    <h4>
+                      <code>{name}</code>
+                    </h4>
+                    <dl>
+                      <dt>{contract.labels.when}</dt>
+                      <dd>{fn.when}</dd>
+                      <dt>{contract.labels.receives}</dt>
+                      <dd>{fn.receives}</dd>
+                      <dt>{contract.labels.returns}</dt>
+                      <dd>{fn.returns}</dd>
+                      <dt>{contract.labels.stub}</dt>
+                      <dd>{fn.stub}</dd>
+                    </dl>
+                    <ul className="bp-prompts">
+                      {fn.prompts.map((p, i) => (
+                        <li key={i}>{p}</li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
             </div>
-            <Callout variant="rules" title={rulesBox.title}>
+            <Callout variant="rules" title={rules.title}>
               <ul>
-                {rulesBox.rules.map((r) => (
-                  <li key={r.slice(0, 24)}>{r}</li>
+                {rules.rules.map((r, i) => (
+                  <li key={i}>{r}</li>
                 ))}
               </ul>
             </Callout>
-            <Callout variant="ai" title={aiBox.title}>
-              <p>{aiBox.text}</p>
+            <Callout variant="ai" title={ai.title}>
+              <p>{ai.text}</p>
             </Callout>
           </Section>
 
@@ -360,23 +384,26 @@ export default function Build() {
             <p>{submission.intro}</p>
             <h3>{submission.repoTitle}</h3>
             <ol className="bp-steps">
-              {submission.repoSteps.map((s) => (
-                <li key={s.slice(0, 24)}>{s}</li>
+              {submission.repoSteps.map((s, i) => (
+                <li key={i}>{s}</li>
               ))}
             </ol>
             <p className="bp-muted">{submission.repoNote}</p>
             <h3>{submission.videoTitle}</h3>
             <ul className="bp-plain-list">
-              {submission.videoRequirements.map((r) => (
-                <li key={r.slice(0, 24)}>{r}</li>
+              {submission.videoRequirements.map((r, i) => (
+                <li key={i}>{r}</li>
               ))}
             </ul>
             <p>
-              <strong>{submission.videoPromptsTitle}.</strong>
+              <strong>
+                {submission.videoPromptsTitle}
+                {punct.stop}
+              </strong>
             </p>
             <ol className="bp-steps">
-              {submission.videoPrompts.map((p) => (
-                <li key={p.slice(0, 24)}>{p}</li>
+              {submission.videoPrompts.map((p, i) => (
+                <li key={i}>{p}</li>
               ))}
             </ol>
             <p className="bp-muted">{submission.videoHosting}</p>

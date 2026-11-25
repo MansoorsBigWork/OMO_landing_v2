@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "../../shared/components/Button";
 import { capture } from "../../shared/lib/analytics";
-import { cvCopy, cvPlainText, cvTemplates, type CvTemplate } from "./cv";
+import { useCopy } from "../../../a11y/i18n";
+import { cvCopy as cvCopyTable, cvPlainText, type CvTemplate } from "./cv";
 
 /* "See this on your CV": a dialog with two tabs, software engineering and
    data, each a finished CV entry the student can copy. Escape closes, focus
    returns to the button that opened it. */
 
 export default function CvPreview() {
+  const cvCopy = useCopy(cvCopyTable);
+  const cvTemplates = cvCopy.templates;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<CvTemplate["id"]>("software");
   const [copied, setCopied] = useState(false);
@@ -91,8 +94,10 @@ export default function CvPreview() {
                   }}
                   onKeyDown={(e) => {
                     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                    /* In Arabic the tabs run right to left, so the arrows swap */
+                    const forward = (e.key === "ArrowRight") !== (document.documentElement.dir === "rtl");
                     const i = cvTemplates.findIndex((x) => x.id === active);
-                    const next = cvTemplates[(i + (e.key === "ArrowRight" ? 1 : cvTemplates.length - 1)) % cvTemplates.length];
+                    const next = cvTemplates[(i + (forward ? 1 : cvTemplates.length - 1)) % cvTemplates.length];
                     setActive(next.id);
                     setCopied(false);
                     document.getElementById(`cv-tab-${next.id}`)?.focus();

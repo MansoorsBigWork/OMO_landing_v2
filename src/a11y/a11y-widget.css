@@ -1,0 +1,180 @@
+/* ---------- Accessibility widget (AccessibilityWidget.jsx) ----------
+   Sized in px on purpose: the panel stays the same size at 150% and 200% text, so it always fits
+   beside the page it's resizing. Positions use logical properties, so Arabic mirrors it. */
+.a11y{
+  --a11y-bg:#ffffff;--a11y-text:#141414;--a11y-muted:#5c5c5c;--a11y-border:#cfcfcf;
+  --a11y-panel:#ffffff;--a11y-accent:#141414;--a11y-accent-text:#ffffff;
+  font-family:'Archivo','Space Grotesk',sans-serif;
+  font-size:16px;line-height:1.3;color:var(--a11y-text);
+}
+html[data-theme="high"] .a11y{
+  --a11y-bg:#000000;--a11y-text:#ffffff;--a11y-muted:#ffffff;--a11y-border:#ffffff;
+  --a11y-panel:#000000;--a11y-accent:#ffff00;--a11y-accent-text:#000000;
+}
+html[data-theme="dark"] .a11y{
+  --a11y-bg:#121212;--a11y-text:#ededed;--a11y-muted:#b0b0b0;--a11y-border:#3d3d3d;
+  --a11y-panel:#1c1c1c;--a11y-accent:#ededed;--a11y-accent-text:#121212;
+}
+.a11y *,.a11y *::before,.a11y *::after{box-sizing:border-box;}
+:where(.a11y) :is(h2,h3){all:unset;}
+/* :where() keeps these resets at zero specificity, so each button's own colours win */
+:where(.a11y) button{
+  margin:0;font:inherit;color:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.a11y :focus-visible{outline:3px solid #1a56db;outline-offset:2px;}
+.a11y-title:focus{outline:none;}
+.a11y-title:focus-visible{outline:3px solid #1a56db;outline-offset:2px;}
+
+/* Trigger: white with the accessibility sign and its label, in every language and theme.
+   Pinned to the right with physical right (not inset-inline-end) so Arabic doesn't move it. */
+.a11y-trigger{
+  position:fixed;right:20px;bottom:20px;z-index:1000;
+  display:inline-flex;align-items:center;gap:8px;
+  height:48px;padding:0 18px 0 12px;border-radius:999px;
+  background:#ffffff;color:#141414;border:1px solid #cfcfcf;
+  font-size:15px;font-weight:600;
+  box-shadow:0 4px 14px rgba(0,0,0,0.16);
+}
+[dir="rtl"] .a11y-trigger{padding:0 12px 0 18px;}
+.a11y-trigger:hover{background:#f4f4f4;}
+html[data-theme="high"] .a11y-trigger{border:2px solid #000000;box-shadow:0 0 0 2px #ffffff;}
+.a11y-trigger svg{flex:0 0 auto;}
+.a11y-trigger-short{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0;display:none;
+}
+@media (max-width:599px){
+  .a11y-trigger,[dir="rtl"] .a11y-trigger{width:48px;padding:0;justify-content:center;}
+  .a11y-trigger-label{display:none;}
+  .a11y-trigger-short{display:block;}
+}
+
+/* Panel */
+.a11y-panel{
+  position:fixed;right:20px;bottom:80px;z-index:1000;
+  width:360px;max-width:calc(100vw - 32px);padding:18px;
+  display:flex;flex-direction:column;gap:16px;
+  background:var(--a11y-panel);color:var(--a11y-text);
+  border:1px solid var(--a11y-border);border-radius:16px;
+  box-shadow:0 18px 48px rgba(0,0,0,0.22);
+}
+.a11y-panel[hidden]{display:none;}
+html[data-theme="high"] .a11y-panel{border:2px solid #ffffff;box-shadow:none;}
+/* The panel never scrolls where it fits; on a short screen it scrolls rather than run off the top */
+@media (max-height:760px){
+  .a11y-panel{max-height:calc(100dvh - 96px);overflow-y:auto;}
+}
+@media (max-width:599px){
+  .a11y-panel{right:16px;}
+}
+
+.a11y-header{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.a11y-title{display:block;font-size:20px;font-weight:700;color:var(--a11y-text);}
+.a11y-collapse{
+  display:grid;place-items:center;flex:0 0 auto;
+  width:44px;height:44px;padding:0;border-radius:10px;
+  border:1px solid var(--a11y-border);background:transparent;color:var(--a11y-text);
+}
+
+.a11y-section{display:flex;flex-direction:column;gap:10px;}
+.a11y-heading{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--a11y-muted);
+}
+.a11y-heading svg{flex:0 0 auto;}
+
+.a11y-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+
+/* Shared option states */
+.a11y-option{
+  border:2px solid var(--a11y-border);border-radius:10px;
+  background:transparent;color:var(--a11y-text);
+}
+.a11y-option[aria-pressed="true"]{
+  background:var(--a11y-accent);color:var(--a11y-accent-text);border-color:var(--a11y-accent);
+}
+.a11y-option-label{font-size:13px;font-weight:500;}
+
+/* Language */
+.a11y-lang{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;
+  min-height:44px;padding:4px 2px;font-size:14px;font-weight:500;
+}
+.a11y-flags{display:inline-flex;gap:2px;}
+.a11y-flag{display:block;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,0.18);}
+/* Arabic and Chinese: a letter of the script in an outlined badge, the size of a flag */
+.a11y-script{
+  display:inline-grid;place-items:center;width:20px;height:15px;border-radius:3px;
+  border:1.5px solid currentColor;font-size:11px;font-weight:700;line-height:1;
+}
+
+/* Text size */
+.a11y-size{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  height:80px;padding:4px;
+}
+.a11y-size-glyph{font-weight:600;line-height:1;}
+
+/* Contrast */
+.a11y-contrast{display:flex;flex-direction:column;gap:6px;padding:6px;text-align:center;}
+.a11y-preview{
+  position:relative;display:flex;flex-direction:column;gap:5px;
+  height:64px;width:100%;padding:8px;border:1px solid;border-radius:6px;
+}
+.a11y-preview > span{display:block;border-radius:2px;}
+.a11y-preview-heading{height:6px;width:70%;}
+.a11y-preview-line{height:3px;}
+.a11y-preview-button{position:absolute;bottom:8px;inset-inline-start:8px;height:10px;width:40%;}
+
+/* Read aloud */
+.a11y-read{display:flex;gap:8px;}
+.a11y-play{
+  display:grid;place-items:center;flex:0 0 auto;
+  width:48px;height:48px;padding:0;border-radius:10px;
+  background:var(--a11y-accent);color:var(--a11y-accent-text);border:2px solid var(--a11y-accent);
+}
+.a11y-speeds{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.a11y-speed{height:48px;padding:0;border-radius:8px;font-size:14px;font-weight:500;}
+
+/* Reset */
+.a11y-reset-row{padding-top:16px;border-top:1px solid var(--a11y-border);}
+.a11y-reset{
+  height:44px;padding:0 16px;border-radius:10px;
+  background:transparent;color:var(--a11y-text);border:2px solid var(--a11y-border);
+  font-size:14px;font-weight:600;
+}
+
+@media (prefers-reduced-motion:no-preference){
+  .a11y-option,.a11y-trigger,.a11y-play,.a11y-reset{transition:background-color .15s ease,border-color .15s ease,color .15s ease;}
+}
+
+/* ---------- Language button in the signed-in top bar (LanguageMenu.jsx) ---------- */
+.lang-menu{position:relative;}
+.lang-menu-button{
+  display:inline-flex;align-items:center;gap:6px;
+  height:42px;min-width:44px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--th-line-strong,rgba(27,33,64,0.18));background:transparent;
+  color:var(--portal-navy,#1B2140);font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+}
+.lang-menu-button:hover{background:var(--th-surface-2,#fff);}
+.lang-menu-button:focus-visible{outline:3px solid #1a56db;outline-offset:2px;}
+.lang-menu-list{
+  position:absolute;top:calc(100% + 10px);inset-inline-end:0;z-index:60;
+  display:flex;flex-direction:column;gap:4px;
+  width:200px;margin:0;padding:8px;list-style:none;
+  background:var(--th-surface,#fff);border:1px solid var(--th-line,rgba(27,33,64,0.08));
+  border-radius:14px;box-shadow:var(--shadow-lg);
+}
+.lang-menu-option{
+  width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;
+  border:0;border-radius:8px;background:none;
+  color:var(--portal-navy,#1B2140);font:inherit;font-size:14px;font-weight:600;text-align:start;cursor:pointer;
+}
+.lang-menu-option:hover{background:var(--th-surface-2,#F6F1EB);}
+.lang-menu-option:focus-visible{outline:3px solid #1a56db;outline-offset:-3px;}
+.lang-menu-option[aria-pressed="true"]{background:var(--th-surface-2,#ECE5DB);}
+.lang-menu-check{margin-inline-start:auto;}
+@media (max-width:520px){
+  .lang-menu-code{display:none;}
+}

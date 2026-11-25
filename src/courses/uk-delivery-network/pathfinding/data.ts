@@ -1,7 +1,12 @@
 /* All copy for the amber transition and the pathfinding task (Brief 4
-   v2). Nothing on either page is hard-coded in JSX beyond these labels.
-   The pseudocode vocabulary stays constant across the five algorithms so
-   the student sees what changes and what stays the same. */
+   v2), in English. Nothing on either page is hard-coded in JSX beyond
+   these labels. The pseudocode vocabulary stays constant across the five
+   algorithms so the student sees what changes and what stays the same.
+
+   The other languages live in data.<lang>.ts and supply only the text;
+   copy.ts merges them onto this structure (ids, line ranges, answers and
+   the pseudocode, which stays in English like the starter repository's
+   code), and pages read the current language with usePathfindingCopy(). */
 
 export type StatementKind = "strength" | "weakness" | "na";
 
@@ -34,7 +39,9 @@ export const transitionCopy = {
   subline: "Task 1: how a van finds its way",
   continueLabel: "Continue",
   announcement: "Time to get technical. Task 1.",
-} as const;
+};
+
+export type TransitionCopy = typeof transitionCopy;
 
 export const taskCopy = {
   header: "Task 1 · Pathfinding",
@@ -91,9 +98,30 @@ export const taskCopy = {
     revealed: "Answers revealed",
     next: "Next algorithm",
     finish: "Finish task",
+    correctTemplate: "{n} of {total} correct.",
   },
   toastTemplate: "Task 1 done. Your first-check score: {score} of 40.",
-} as const;
+};
+
+export type TaskCopy = typeof taskCopy;
+
+export type SlideId = "bfs" | "dijkstra" | "greedy" | "astar" | "weighted-astar";
+
+/* A translation of one slide: walkthrough entries in the English order
+   (onMap only where the English has one), statements keyed by id
+   (explanation only where the English has one). */
+export interface SlideText {
+  name: string;
+  description: string;
+  walkthrough: ReadonlyArray<{ explain: string; onMap?: string }>;
+  statements: Readonly<Record<string, { text: string; explanation?: string }>>;
+}
+
+export interface PathfindingText {
+  transition: TransitionCopy;
+  task: TaskCopy;
+  slides: Readonly<Record<SlideId, SlideText>>;
+}
 
 export const slides: ReadonlyArray<AlgorithmSlide> = [
   {

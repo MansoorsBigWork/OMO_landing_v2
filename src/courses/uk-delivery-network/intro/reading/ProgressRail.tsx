@@ -1,4 +1,4 @@
-import { introCopy, sections } from "../data";
+import { useIntroContent } from "../data";
 
 /* The eight-section progress rail: numbered boxes, restyled from the
    step indicator pattern on 21st.dev (controlled activeIndex). The
@@ -11,8 +11,9 @@ interface ProgressRailProps {
 }
 
 export default function ProgressRail({ currentIndex, answeredIds }: ProgressRailProps) {
+  const { copy, sections } = useIntroContent();
   return (
-    <nav className="progress-rail" aria-label={introCopy.railLabel}>
+    <nav className="progress-rail" aria-label={copy.railLabel}>
       <ul>
         {sections.map((s, i) => {
           const answered = s.question ? answeredIds.has(s.question.id) : false;

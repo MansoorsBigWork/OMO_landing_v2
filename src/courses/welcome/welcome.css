@@ -10,6 +10,7 @@
   min-height: calc(100vh - var(--portal-bar-h, 0px));
   display: flex;
   flex-direction: column;
+  overflow-x: clip; /* the backdrop's routes run past the edges */
   background: var(--omo-canvas);
 }
 
@@ -22,11 +23,13 @@
   padding: 3rem 2rem 1rem;
   box-sizing: border-box;
   align-items: center;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .welcome-slide {
   grid-column: 1;
   grid-row: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -67,6 +70,23 @@
 @keyframes slide-out-back {
   from { opacity: 1; transform: translateX(0); }
   to { opacity: 0; transform: translateX(2rem); }
+}
+
+/* Arabic reads right to left, so the next slide comes in from the left */
+[dir="rtl"] .slide-enter {
+  animation-name: slide-in-back;
+}
+
+[dir="rtl"] .slide-exit {
+  animation-name: slide-out-back;
+}
+
+[dir="rtl"] .dir--1.slide-enter {
+  animation-name: slide-in;
+}
+
+[dir="rtl"] .dir--1.slide-exit {
+  animation-name: slide-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -128,7 +148,7 @@
   position: sticky;
   bottom: 0;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
   width: 100%;
@@ -150,8 +170,8 @@
 .btn-text {
   background: none;
   color: var(--omo-ash-soft);
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+  padding-inline-start: 0.75rem;
+  padding-inline-end: 0.75rem;
 }
 
 .btn-text:hover:not(:disabled) {
@@ -186,7 +206,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: var(--omo-canvas-shade);
+  background: var(--th-surface-2, var(--omo-canvas-shade));
 }
 
 .welcome-dot:hover::before {
@@ -253,7 +273,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 0.8125rem;
   color: var(--omo-blue);
 }
@@ -403,8 +423,7 @@
 
   .welcome-bar {
     position: fixed;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     bottom: 0;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--omo-canvas-shade);

@@ -7,25 +7,90 @@ import OmoshipTile, { courseStatus } from '../components/OmoshipTile.jsx'
 import { loadCourseSummaries } from '../courses/shared/lib/progressStore.ts'
 import { markWelcomed } from '../lib/auth.js'
 import { firstVisitGreeting, greeting } from '../lib/greeting.js'
+import { fill, useCopy, useLang } from '../a11y/i18n.ts'
 import '../styles/portal.css'
 import '../styles/omoships.css'
 
 /* Live OMOships come from the course registry in src/courses; each renders as an OmoshipTile */
 
-// Teasers shown blurred behind a wrench until they're announced; the images are random placeholders
+const COPY = {
+  en: {
+    title: 'OMOships — OMO',
+    soon: {
+      'green-grid': { title: 'The Green Grid: Forecasting Britain’s Energy Demand', skills: ['Data analysis', 'Python', 'Forecasting'] },
+      'high-street': { title: 'Back to the High Street: Rethinking Local Retail', skills: ['Market research', 'UX design', 'Presenting'] },
+    },
+    milestones: ['Not started', 'In progress', 'Submitted', 'Results out'],
+    progress: 'Progress',
+    progressText: '{label}, {done} of {total} steps',
+    skills: 'Skills gained',
+    comingSoon: 'OMOship coming soon',
+    count: '{live} live · {soon} coming soon',
+    footer: { contact: 'Contact Us', privacy: 'Privacy Policy', home: 'OMO Home' },
+  },
+  fr: {
+    title: 'OMOships — OMO',
+    soon: {
+      'green-grid': { title: 'The Green Grid : prévoir la demande énergétique du Royaume-Uni', skills: ['Analyse de données', 'Python', 'Prévision'] },
+      'high-street': { title: 'Back to the High Street : repenser le commerce de proximité', skills: ['Études de marché', 'Design UX', 'Prise de parole'] },
+    },
+    milestones: ['Pas commencé', 'En cours', 'Rendu', 'Résultats disponibles'],
+    progress: 'Progression',
+    progressText: '{label}, étape {done} sur {total}',
+    skills: 'Compétences acquises',
+    comingSoon: 'OMOship bientôt disponible',
+    count: '{live} en cours · {soon} bientôt disponibles',
+    footer: { contact: 'Nous contacter', privacy: 'Politique de confidentialité', home: 'Accueil OMO' },
+  },
+  de: {
+    title: 'OMOships — OMO',
+    soon: {
+      'green-grid': { title: 'The Green Grid: Den Energiebedarf Großbritanniens vorhersagen', skills: ['Datenanalyse', 'Python', 'Prognosen'] },
+      'high-street': { title: 'Back to the High Street: Den lokalen Einzelhandel neu denken', skills: ['Marktforschung', 'UX-Design', 'Präsentieren'] },
+    },
+    milestones: ['Nicht begonnen', 'In Bearbeitung', 'Eingereicht', 'Ergebnisse da'],
+    progress: 'Fortschritt',
+    progressText: '{label}, Schritt {done} von {total}',
+    skills: 'Erworbene Kompetenzen',
+    comingSoon: 'OMOship demnächst verfügbar',
+    count: '{live} aktiv · {soon} demnächst',
+    footer: { contact: 'Kontakt', privacy: 'Datenschutzerklärung', home: 'OMO Startseite' },
+  },
+  ar: {
+    title: 'OMOships — OMO',
+    soon: {
+      'green-grid': { title: 'The Green Grid: التنبؤ بالطلب على الطاقة في بريطانيا', skills: ['تحليل البيانات', 'Python', 'التنبؤ'] },
+      'high-street': { title: 'Back to the High Street: إعادة التفكير في متاجر التجزئة المحلية', skills: ['أبحاث السوق', 'تصميم تجربة المستخدم', 'العرض والتقديم'] },
+    },
+    milestones: ['لم يبدأ بعد', 'قيد التنفيذ', 'تم التسليم', 'النتائج متاحة'],
+    progress: 'التقدم',
+    progressText: '{label}، الخطوة {done} من {total}',
+    skills: 'المهارات المكتسبة',
+    comingSoon: 'OMOship قريبًا',
+    count: 'متاحة الآن: {live} · قريبًا: {soon}',
+    footer: { contact: 'تواصل معنا', privacy: 'سياسة الخصوصية', home: 'الصفحة الرئيسية لـ OMO' },
+  },
+  'zh-Hans': {
+    title: 'OMOships — OMO',
+    soon: {
+      'green-grid': { title: 'The Green Grid：预测英国的能源需求', skills: ['数据分析', 'Python', '预测'] },
+      'high-street': { title: 'Back to the High Street：重新思考本地零售', skills: ['市场调研', '用户体验设计', '演示表达'] },
+    },
+    milestones: ['未开始', '进行中', '已提交', '结果已出'],
+    progress: '进度',
+    progressText: '{label}，已完成 {done}/{total} 步',
+    skills: '可获得的技能',
+    comingSoon: 'OMOship 即将推出',
+    count: '{live} 个进行中 · {soon} 个即将推出',
+    footer: { contact: '联系我们', privacy: '隐私政策', home: 'OMO 首页' },
+  },
+}
+
+// Teasers shown blurred behind a wrench until they're announced (titles and skills in COPY.soon);
+// the images are random placeholders
 const COMING_SOON = [
-  {
-    id: 'green-grid',
-    title: 'The Green Grid: Forecasting Britain’s Energy Demand',
-    skills: ['Data analysis', 'Python', 'Forecasting'],
-    image: 'https://picsum.photos/seed/omo-green-grid/800/480',
-  },
-  {
-    id: 'high-street',
-    title: 'Back to the High Street: Rethinking Local Retail',
-    skills: ['Market research', 'UX design', 'Presenting'],
-    image: 'https://picsum.photos/seed/omo-high-street/800/480',
-  },
+  { id: 'green-grid', image: 'https://picsum.photos/seed/omo-green-grid/800/480' },
+  { id: 'high-street', image: 'https://picsum.photos/seed/omo-high-street/800/480' },
 ]
 
 function Spanner() {
@@ -42,17 +107,20 @@ function Spanner() {
 const RING_RADIUS = 20
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS
 
-/* Milestones the database records for each course: enrolled, submitted, results released */
+/* Milestones the database records for each course: enrolled, submitted, results released.
+   The count of milestones reached also picks the label from COPY.milestones. */
 const MILESTONES = 3
 function courseMilestone(summary) {
-  if (summary?.submission?.status === 'released') return { done: 3, label: 'Results out' }
-  if (summary?.submission) return { done: 2, label: 'Submitted' }
-  if (summary?.enrolledAt) return { done: 1, label: 'In progress' }
-  return { done: 0, label: 'Not started' }
+  if (summary?.submission?.status === 'released') return 3
+  if (summary?.submission) return 2
+  if (summary?.enrolledAt) return 1
+  return 0
 }
 
 function ProgressRing({ summary }) {
-  const { done, label } = courseMilestone(summary)
+  const t = useCopy(COPY)
+  const done = courseMilestone(summary)
+  const label = t.milestones[done]
   const percent = (done / MILESTONES) * 100
   return (
     <div className="om-progress">
@@ -60,11 +128,11 @@ function ProgressRing({ summary }) {
         className="om-ring"
         viewBox="0 0 48 48"
         role="progressbar"
-        aria-label="Progress"
+        aria-label={t.progress}
         aria-valuemin={0}
         aria-valuemax={MILESTONES}
         aria-valuenow={done}
-        aria-valuetext={`${label}, ${done} of ${MILESTONES} steps`}
+        aria-valuetext={fill(t.progressText, { label, done, total: MILESTONES })}
       >
         <circle className="om-ring-track" cx="24" cy="24" r={RING_RADIUS} />
         <circle
@@ -83,12 +151,13 @@ function ProgressRing({ summary }) {
 }
 
 function CardBody({ title, skills, summary, media }) {
+  const t = useCopy(COPY)
   return (
     <>
       <div className="om-media">
         {media}
         <div className="om-skills">
-          <span className="om-skills-label">Skills gained</span>
+          <span className="om-skills-label">{t.skills}</span>
           <ul>
             {skills.map((skill) => <li key={skill}>{skill}</li>)}
           </ul>
@@ -102,11 +171,12 @@ function CardBody({ title, skills, summary, media }) {
   )
 }
 
-function ComingSoonCard({ image, ...omoship }) {
+function ComingSoonCard({ id, image }) {
+  const t = useCopy(COPY)
   return (
-    <article className="om-card om-card-soon" aria-label="OMOship coming soon">
+    <article className="om-card om-card-soon" aria-label={t.comingSoon}>
       <div className="om-soon-blur" aria-hidden="true">
-        <CardBody {...omoship} media={<img className="om-photo" src={image} alt="" />} />
+        <CardBody {...t.soon[id]} media={<img className="om-photo" src={image} alt="" />} />
       </div>
       <div className="om-soon-overlay">
         <Spanner />
@@ -115,22 +185,24 @@ function ComingSoonCard({ image, ...omoship }) {
   )
 }
 
-const FOOTER_LINKS = [
-  { href: 'mailto:buildingomo@gmail.com', label: 'Contact Us' },
-  { to: '/privacypolicies', label: 'Privacy Policy' },
-  { to: '/', label: 'OMO Home' },
+const footerLinks = (labels) => [
+  { href: 'mailto:buildingomo@gmail.com', label: labels.contact },
+  { to: '/privacypolicies', label: labels.privacy },
+  { to: '/', label: labels.home },
 ]
 
-function today() {
-  return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+function today(lang) {
+  return new Date().toLocaleDateString(lang === 'en' ? 'en-GB' : lang, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export default function OMOships() {
   const { user, loadError, handleSignOut } = usePortalUser()
+  const t = useCopy(COPY)
+  const lang = useLang()
 
   useEffect(() => {
-    document.title = 'OMOships — OMO'
-  }, [])
+    document.title = t.title
+  }, [t])
 
   // No rubber-band bounce past the footer (trackpads, phones); other pages keep the default
   useEffect(() => {
@@ -142,10 +214,10 @@ export default function OMOships() {
   const needsOnboarding = user?.role === 'student' && !user.onboardingCompleted
   const firstVisit = Boolean(user) && !user.welcomedAt && !needsOnboarding
 
-  // Picked once per page load, so it doesn't change on re-render
+  // Picked once per page load (and again on a language change), so it doesn't change on re-render
   const heading = useMemo(
     () => (user === undefined ? '' : firstVisit ? firstVisitGreeting(user.firstName) : greeting(user?.firstName)),
-    [user, firstVisit],
+    [user, firstVisit, lang], // lang isn't read here, but the helpers use it to pick the language
   )
 
   useEffect(() => {
@@ -184,14 +256,14 @@ export default function OMOships() {
 
       <main className="portal-main om-main">
         <div className="om-intro">
-          <p className="om-date">{today()}</p>
+          <p className="om-date">{today(lang)}</p>
           <h1 className="om-greeting ph-no-capture">{heading || '\u00A0'}</h1>
         </div>
 
         <section aria-labelledby="om-section-title">
           <div className="om-section-head">
             <h2 id="om-section-title">OMOSHIPS</h2>
-            <span className="om-count">{`${omoships.length} live \u00B7 ${COMING_SOON.length} coming soon`}</span>
+            <span className="om-count">{fill(t.count, { live: omoships.length, soon: COMING_SOON.length })}</span>
           </div>
           <div className="om-grid">
             {omoships.map((course) => (
@@ -202,13 +274,13 @@ export default function OMOships() {
                 enrolled={Boolean(summaries[course.slug]?.enrolledAt)}
               />
             ))}
-            {COMING_SOON.map(({ id, ...omoship }) => <ComingSoonCard key={id} {...omoship} />)}
+            {COMING_SOON.map(({ id, image }) => <ComingSoonCard key={id} id={id} image={image} />)}
           </div>
         </section>
       </main>
 
       <footer className="om-footer">
-        <SiteFooter links={FOOTER_LINKS} />
+        <SiteFooter links={footerLinks(t.footer)} />
       </footer>
     </div>
   )

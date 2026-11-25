@@ -1,11 +1,21 @@
 import { useId, useMemo, useState } from 'react'
+import { useCopy } from '../../a11y/i18n.ts'
 
 const MAX_SUGGESTIONS = 8
+
+const COPY = {
+  en: { loading: 'Loading the list…' },
+  fr: { loading: 'Chargement de la liste…' },
+  de: { loading: 'Liste wird geladen…' },
+  ar: { loading: 'جارٍ تحميل القائمة…' },
+  'zh-Hans': { loading: '正在加载列表…' },
+}
 
 /* Type-to-search input (ARIA combobox). `options` are { code, name }; picking one sets both,
    typing anything else keeps the typed name with no code, so unlisted answers are still allowed. */
 export default function Typeahead({ label, hint, options, value, onChange, loading }) {
   const id = useId()
+  const t = useCopy(COPY)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
 
@@ -89,7 +99,7 @@ export default function Typeahead({ label, hint, options, value, onChange, loadi
         </ul>
       </div>
       <p className="ob-hint" id={`${id}-hint`}>
-        {loading ? 'Loading the list…' : hint}
+        {loading ? t.loading : hint}
       </p>
     </div>
   )

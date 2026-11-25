@@ -1,6 +1,7 @@
 import { useId, useMemo } from "react";
 import type { IntroQuestion } from "../data";
-import { introCopy } from "../data";
+import { useIntroContent } from "../data";
+import { fill } from "../../../../a11y/i18n";
 import { studentSeed, type AnswerRecord } from "../../../shared/lib/progressStore";
 import { seededShuffle } from "../../../shared/lib/shuffle";
 import { ukDeliveryNetwork as course } from "../../course";
@@ -18,9 +19,8 @@ interface QuestionProps {
   onAnswer: (questionId: string, chosen: string, correct: boolean) => void;
 }
 
-const LETTERS = ["A", "B", "C", "D"];
-
 export default function Question({ question, number, answer, onAnswer }: QuestionProps) {
+  const { copy } = useIntroContent();
   const name = useId();
   const answered = answer !== undefined;
   /* Shuffled per student and question, so the right answer is not always in the same slot */
@@ -32,9 +32,7 @@ export default function Question({ question, number, answer, onAnswer }: Questio
   return (
     <fieldset className="question" data-answered={answered || undefined}>
       <legend>
-        <span className="question-number">
-          {introCopy.questionLegendPrefix} {number}
-        </span>
+        <span className="question-number">{fill(copy.questionLabel, { n: number })}</span>
         {question.prompt}
       </legend>
       <div className="question-options">
@@ -61,7 +59,7 @@ export default function Question({ question, number, answer, onAnswer }: Questio
                 }}
               />
               <span className="q-letter" aria-hidden="true">
-                {LETTERS[i]}
+                {copy.optionLetters[i]}
               </span>
               <span className="q-label">{opt.label}</span>
             </label>
@@ -71,7 +69,7 @@ export default function Question({ question, number, answer, onAnswer }: Questio
       <div className="q-reveal" aria-live="polite">
         {answered && (
           <p className="q-explanation">
-            <strong>{answer.correct ? introCopy.correctLabel : introCopy.incorrectLabel}</strong>{" "}
+            <strong>{answer.correct ? copy.correctLabel : copy.incorrectLabel}</strong>{" "}
             {question.explanation}
           </p>
         )}

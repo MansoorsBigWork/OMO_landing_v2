@@ -1,18 +1,53 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useCopy } from '../a11y/i18n.ts'
 
 const PROFILE_ICON = 'M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'
 const COMPANY_ICON = 'M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 9h2a2 2 0 0 1 2 2v10M9 7h2M9 11h2M9 15h2'
 
-/* Menu items above Log out: { label, icon, to } links, or { label, icon, soon: true } for
-   sections without pages yet (shown so people can see what's coming, but not clickable) */
+const COPY = {
+  en: {
+    account: 'Your account',
+    soon: 'Soon',
+    logOut: 'Log out',
+    items: { profile: 'Profile', information: 'Information', achievements: 'Achievements', results: 'Results', company: 'Company details' },
+  },
+  fr: {
+    account: 'Votre compte',
+    soon: 'Bientôt',
+    logOut: 'Se déconnecter',
+    items: { profile: 'Profil', information: 'Informations', achievements: 'Réussites', results: 'Résultats', company: 'Informations sur l’entreprise' },
+  },
+  de: {
+    account: 'Ihr Konto',
+    soon: 'Bald',
+    logOut: 'Abmelden',
+    items: { profile: 'Profil', information: 'Informationen', achievements: 'Erfolge', results: 'Ergebnisse', company: 'Unternehmensdaten' },
+  },
+  ar: {
+    account: 'حسابك',
+    soon: 'قريبًا',
+    logOut: 'تسجيل الخروج',
+    items: { profile: 'الملف الشخصي', information: 'معلومات', achievements: 'الإنجازات', results: 'النتائج', company: 'بيانات الشركة' },
+  },
+  'zh-Hans': {
+    account: '你的账户',
+    soon: '即将推出',
+    logOut: '退出登录',
+    items: { profile: '个人资料', information: '信息', achievements: '成就', results: '成绩', company: '公司信息' },
+  },
+}
+
+/* Menu items above Log out: { key, icon, to } links, or { key, icon, soon: true } for
+   sections without pages yet (shown so people can see what's coming, but not clickable).
+   key names the item's label in COPY.items. */
 export const STUDENT_MENU = [
-  { label: 'Profile', icon: PROFILE_ICON, to: '/profile' },
-  { label: 'Information', icon: 'M12 11v6M12 7.5v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', soon: true },
-  { label: 'Achievements', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3', soon: true },
-  { label: 'Results', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2', soon: true },
+  { key: 'profile', icon: PROFILE_ICON, to: '/profile' },
+  { key: 'information', icon: 'M12 11v6M12 7.5v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', soon: true },
+  { key: 'achievements', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3', soon: true },
+  { key: 'results', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2', soon: true },
 ]
-export const EMPLOYER_MENU = [{ label: 'Company details', icon: COMPANY_ICON, to: '/portal/company' }]
+export const EMPLOYER_MENU = [{ key: 'company', icon: COMPANY_ICON, to: '/portal/company' }]
 const LOG_OUT_ICON = 'M15 12H3M7 8l-4 4 4 4M11 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8'
 
 function Icon({ d }) {
@@ -32,6 +67,7 @@ function initialsOf(name) {
 /* Round avatar in the header that opens the account menu (menu-button pattern: arrows, Home/End, Escape). */
 export default function ProfileMenu({ name, email, onSignOut, items = STUDENT_MENU }) {
   const id = useId()
+  const t = useCopy(COPY)
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
@@ -85,7 +121,7 @@ export default function ProfileMenu({ name, email, onSignOut, items = STUDENT_ME
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={`${id}-menu`}
-        aria-label="Your account"
+        aria-label={t.account}
         onClick={() => setOpen((shown) => !shown)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' && !open) {
@@ -98,18 +134,18 @@ export default function ProfileMenu({ name, email, onSignOut, items = STUDENT_ME
       </button>
 
       {open && (
-        <div className="pm-menu" id={`${id}-menu`} role="menu" aria-label="Your account" onKeyDown={handleMenuKeyDown}>
+        <div className="pm-menu" id={`${id}-menu`} role="menu" aria-label={t.account} onKeyDown={handleMenuKeyDown}>
           <div className="pm-who ph-no-capture">
             <span className="pm-avatar pm-avatar-lg" aria-hidden="true">{initials || '?'}</span>
             <div>
-              <p className="pm-name">{name || 'Your account'}</p>
+              <p className="pm-name">{name || t.account}</p>
               {email && <p className="pm-email">{email}</p>}
             </div>
           </div>
 
-          {items.map(({ label, icon, to, soon }, index) => (
+          {items.map(({ key, icon, to, soon }, index) => (
             <button
-              key={label}
+              key={key}
               ref={(el) => (itemsRef.current[index] = el)}
               type="button"
               role="menuitem"
@@ -126,8 +162,8 @@ export default function ProfileMenu({ name, email, onSignOut, items = STUDENT_ME
               }
             >
               <Icon d={icon} />
-              <span>{label}</span>
-              {soon && <span className="pm-soon">Soon</span>}
+              <span>{t.items[key]}</span>
+              {soon && <span className="pm-soon">{t.soon}</span>}
             </button>
           ))}
 
@@ -141,7 +177,7 @@ export default function ProfileMenu({ name, email, onSignOut, items = STUDENT_ME
             onClick={onSignOut}
           >
             <Icon d={LOG_OUT_ICON} />
-            <span>Log out</span>
+            <span>{t.logOut}</span>
           </button>
         </div>
       )}
