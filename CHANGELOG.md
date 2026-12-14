@@ -3,6 +3,7 @@
 ## 14 December 2026: accessibility button moves into the top bar
 
 - The accessibility button no longer floats in the bottom corner, where it could cover the page on small screens. It now sits in the signed-in top bar beside the account menu, as a circle with the accessibility sign that slides open to show "Accessibility" on hover, on keyboard focus and while its panel is open (icon only below 600px). The panel drops down from the bar, and a click outside it closes it.
+- **The OMO logo in the signed-in top bar no longer leaves for the public landing page.** On the OMOships dashboard it used to link to `/`; it now goes to the dashboard (`/omoships`) like every other signed-in page, and stays put during onboarding.
 - The globe language button is gone from the top bar (`LanguageMenu.jsx` removed); language is still the first choice in the accessibility panel.
 
 ## 20 October 2026: OMO makes employer accounts

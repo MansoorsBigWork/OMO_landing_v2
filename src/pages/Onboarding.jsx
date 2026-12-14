@@ -380,7 +380,8 @@ export default function Onboarding() {
 
   return (
     <div className="portal">
-      <PortalHeader email={user?.email ?? 'Preview'} onSignOut={handleSignOut} />
+      {/* The dashboard would only send them straight back here, so the logo stays on this page */}
+      <PortalHeader email={user?.email ?? 'Preview'} homeTo="/onboarding" onSignOut={handleSignOut} />
 
       <main className="ob-main">
         <form className="ob-card" onSubmit={handleSubmit} noValidate>

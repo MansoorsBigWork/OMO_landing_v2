@@ -45,9 +45,10 @@ export function usePortalUser() {
 }
 
 /* Kept for the dashboard and onboarding pages, which load the user themselves.
-   `profile` shows the round account menu instead of the email and Sign out button. */
-export function PortalHeader({ email, name, profile, onSignOut }) {
-  return <PortalBar user={{ email, fullName: name }} menu={Boolean(profile)} homeTo="/" onSignOut={onSignOut} />
+   `profile` shows the round account menu instead of the email and Sign out button.
+   The logo goes to the student's OMOships dashboard, never out to the public landing page. */
+export function PortalHeader({ email, name, profile, onSignOut, homeTo = '/omoships' }) {
+  return <PortalBar user={{ email, fullName: name }} menu={Boolean(profile)} homeTo={homeTo} onSignOut={onSignOut} />
 }
 
 /* Shown when the signed-in user can't be loaded. `message` is the underlying error, as given. */
