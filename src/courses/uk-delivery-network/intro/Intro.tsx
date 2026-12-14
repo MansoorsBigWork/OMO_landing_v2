@@ -9,13 +9,9 @@ import { usePathfindingCopy } from "../pathfinding/copy";
 import ProgressRail from "./reading/ProgressRail";
 import { sections, useIntroContent } from "./data";
 import { fill } from "../../../a11y/i18n";
-import { ukDeliveryNetwork as course } from "../course";
-import {
-  readAnswers,
-  recordAnswer,
-  recordIntroCompletion,
-  type AnswerRecord,
-} from "../../shared/lib/progressStore";
+import { useCourse, useStage } from "../../core/CourseContext";
+import type { AnswerRecord } from "../../core/CourseProgress";
+import { IntroStage } from "../../core/Stage";
 import "./intro.css";
 
 /* The intro page: split stage (Brief 2, Part 2), reading column with
@@ -24,22 +20,24 @@ import "./intro.css";
 const TOTAL_QUESTIONS = sections.filter((s) => s.question).length;
 
 export default function Intro() {
+  const { omoship, progress } = useCourse();
+  const stage = useStage(IntroStage);
   const { copy, closingStats, sections: localSections } = useIntroContent();
   const transitionCopy = usePathfindingCopy().transition;
   const controller = usePlayheadController();
   const readingRef = useRef<HTMLDivElement>(null);
   const currentIndex = useSectionTarget(controller, readingRef);
   const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() =>
-    readAnswers(course.slug),
+    stage.answers(progress),
   );
   const [reachedEnd, setReachedEnd] = useState(false);
   const [transition, setTransition] = useState<{ x: number; y: number; r: number } | null>(null);
 
   const onAnswer = useCallback((questionId: string, chosen: string, correct: boolean) => {
     const record: AnswerRecord = { chosen, correct, answeredAt: Date.now() };
-    recordAnswer(course.slug, questionId, record);
+    stage.recordAnswer(progress, questionId, record);
     setAnswers((prev) => ({ ...prev, [questionId]: record }));
-  }, []);
+  }, [progress, stage]);
 
   const answeredIds = useMemo(() => new Set(Object.keys(answers)), [answers]);
   const answeredCount = sections.filter((s) => s.question && answers[s.question.id]).length;
@@ -51,8 +49,8 @@ export default function Intro() {
   }, [currentIndex]);
 
   useEffect(() => {
-    if (reachedEnd && complete) recordIntroCompletion(course.slug);
-  }, [reachedEnd, complete]);
+    if (reachedEnd && complete) stage.complete(progress);
+  }, [reachedEnd, complete, progress, stage]);
 
   return (
     <div className="intro-page">
@@ -108,7 +106,7 @@ export default function Intro() {
       </div>
 
       {transition && (
-        <AmberTransition origin={transition} to={`/portal/omoships/${course.slug}/week-1/pathfinding`} copy={transitionCopy} />
+        <AmberTransition origin={transition} to={omoship.nextPath(stage)} copy={transitionCopy} />
       )}
     </div>
   );

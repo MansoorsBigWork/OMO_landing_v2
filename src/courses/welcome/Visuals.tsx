@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import type { Omoship } from "../types";
+import type { OmoshipDetails } from "../types";
 import { companies, repoExample, welcomeCopy as welcomeCopyTable, type WelcomeVisual } from "./copy";
 import { fill, useCopy, useLang } from "../../a11y/i18n";
 import CountUp from "../shared/motion/CountUp";
@@ -9,7 +9,7 @@ import Spotlight from "../shared/motion/Spotlight";
    photography, no third-party logos; company names render as plain
    wordmarks and tools as generic glyphs with labels. */
 
-function TimelineVisual({ omoship }: { omoship: Omoship }) {
+function TimelineVisual({ omoship }: { omoship: OmoshipDetails }) {
   const welcomeCopy = useCopy(welcomeCopyTable);
   return (
     <div className="visual-timeline">
@@ -104,7 +104,7 @@ const TOOL_GLYPHS: Record<string, ReactElement> = {
   ),
 };
 
-function ToolsVisual({ omoship }: { omoship: Omoship }) {
+function ToolsVisual({ omoship }: { omoship: OmoshipDetails }) {
   return (
     <ul className="visual-tools">
       {omoship.tools.slice(0, 8).map((tool) => (
@@ -138,7 +138,7 @@ function AssessmentVisual() {
   );
 }
 
-export default function SlideVisual({ visual, omoship }: { visual: WelcomeVisual; omoship: Omoship }) {
+export default function SlideVisual({ visual, omoship }: { visual: WelcomeVisual; omoship: OmoshipDetails }) {
   switch (visual) {
     case "timeline":
       return <TimelineVisual omoship={omoship} />;

@@ -1,5 +1,18 @@
 # Changelog
 
+## 14 December 2026: OMOships are built from classes
+
+Nothing changes on screen, in any address or in what is stored for students. What changes is how an OMOship is put together, so a second one no longer means copying The Last Mile's folder and editing it.
+
+- **`Omoship` is the template** (`src/courses/core/Omoship.ts`). A course is a subclass that supplies its details, its copy and its stages in order; the base class works out addresses, the route tree, the sections sidebar, locking, where Continue resumes and which page comes next. The Last Mile is `LastMileOmoship` in `uk-delivery-network/omoship.ts` (was `course.ts`); its `routes.tsx`, `resume.ts` and `nav/stages.ts` are gone.
+- **`Stage`** (`core/Stage.ts`) is one step of a course, with six kinds: overview, welcome, intro, task, interlude and build. Pages no longer spell out the next page's address or their own progress keys; they ask their stage.
+- **`CourseProgress`** (`core/CourseProgress.ts`, was `shared/lib/progressStore.ts`) is one student's progress in one OMOship. `PreviewProgress` is the employer's preview, where nothing is saved. Pages get both through `useCourse()` and `useStage()`.
+- **The sections sidebar and the course page are shared** (`src/courses/nav/`, `src/courses/overview/`) instead of living in The Last Mile's folder. Its dashboard tile artwork moved the other way, into `uk-delivery-network/tile/`, so each OMOship brings its own (`Omoship.TileArt`).
+- **Employer dashboard:** `EmployerDashboard`, `Cohort`, `Candidate` and `CohortSource` in `src/employer/` replace `useEmployerData` and the loose functions in `stats.js` (now `labels.js`, holding only the wording and thresholds). It is still sample data, from `SampleCohortSource`. The quiz total comes from the OMOship's intro stage instead of a fixed 7.
+- The public landing page no longer loads the course copy: `App.jsx` takes the course path from `core/Omoship.ts`, not the registry.
+- **Adding an OMOship** is now a subclass, a pages file and one line in `src/courses/index.ts`; the steps are in [src/courses/README.md](src/courses/README.md).
+- **Next:** a `CohortSource` that reads real students from Supabase. The employer pages build their dashboard synchronously today, so that source will also need a loading state in `useEmployerDashboard`.
+
 ## 14 December 2026: accessibility button moves into the top bar
 
 - The accessibility button no longer floats in the bottom corner, where it could cover the page on small screens. It now sits in the signed-in top bar beside the account menu, as a circle with the accessibility sign that slides open to show "Accessibility" on hover, on keyboard focus and while its panel is open (icon only below 600px). The panel drops down from the bar, and a click outside it closes it.

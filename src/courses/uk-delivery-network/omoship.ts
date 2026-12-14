@@ -1,13 +1,15 @@
-/* Course data for The Last Mile OMOship. All copy rendered on the course
-   page is read from this object, never hard-coded in JSX. ukDeliveryNetwork
-   is the English original; ukDeliveryNetworkCopy holds the copy in every
-   site language, and pages read it through useLocalizedOmoship (courses/index.ts). */
+/* The Last Mile OMOship: its copy in every site language, its stages in order
+   and where its pages are. Everything a page shows about the course is read
+   from here, never hard-coded in JSX. Registered in courses/index.ts. */
 
 import type { Translations } from "../../a11y/i18n";
-import type { Omoship, OmoshipCopy } from "../types";
+import type { ComponentType } from "react";
+import { Omoship, type CoursePages, type TileArtProps } from "../core/Omoship";
+import { BuildStage, InterludeStage, IntroStage, OverviewStage, TaskStage, WelcomeStage, type StageCopy } from "../core/Stage";
+import type { OmoshipCopy, OmoshipStatus } from "../types";
+import TileMap from "./tile/TileMap.jsx";
 
-export const ukDeliveryNetwork: Omoship = {
-  slug: "uk-delivery-network",
+const en: OmoshipCopy = {
   sector: "Logistics",
   eyebrow: "OMOship",
   title: "The Last Mile: Inside the UK Delivery Network",
@@ -44,25 +46,17 @@ export const ukDeliveryNetwork: Omoship = {
       ],
     },
   ],
-  capacity: 20,
-  status: "open",
-  feedbackDays: 5,
-  tools: [
-    { name: "Git", icon: "git" },
-    { name: "GitHub", icon: "github" },
-    { name: "Node.js", icon: "node" },
-    { name: "TypeScript", icon: "typescript" },
-  ],
   enrol: {
     buttonLabel: "Enrol on this OMOship",
     waitlistLabel: "Cohort full. Join the waitlist",
     continueLabel: "Continue",
     errorMessage: "Something went wrong and your enrolment was not saved. Check your connection and try again.",
   },
+  sidebar: { title: "The Last Mile", subtitle: "Inside the UK Delivery Network" },
 };
 
-export const ukDeliveryNetworkCopy: Translations<OmoshipCopy> = {
-  en: ukDeliveryNetwork,
+const copy: Translations<OmoshipCopy> = {
+  en,
   fr: {
     sector: "Logistique",
     eyebrow: "OMOship",
@@ -106,6 +100,7 @@ export const ukDeliveryNetworkCopy: Translations<OmoshipCopy> = {
       continueLabel: "Continuer",
       errorMessage: "Un problème est survenu et votre inscription n’a pas été enregistrée. Vérifiez votre connexion et réessayez.",
     },
+    sidebar: { title: "The Last Mile", subtitle: "Au cœur du réseau de livraison britannique" },
   },
   de: {
     sector: "Logistik",
@@ -150,6 +145,7 @@ export const ukDeliveryNetworkCopy: Translations<OmoshipCopy> = {
       continueLabel: "Weiter",
       errorMessage: "Etwas ist schiefgelaufen und Ihre Anmeldung wurde nicht gespeichert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     },
+    sidebar: { title: "The Last Mile", subtitle: "Einblick in das britische Liefernetz" },
   },
   ar: {
     sector: "الخدمات اللوجستية",
@@ -194,6 +190,7 @@ export const ukDeliveryNetworkCopy: Translations<OmoshipCopy> = {
       continueLabel: "متابعة",
       errorMessage: "حدث خطأ ولم يُحفظ تسجيلك. تحقق من اتصالك وحاول مرة أخرى.",
     },
+    sidebar: { title: "The Last Mile", subtitle: "داخل شبكة التوصيل في المملكة المتحدة" },
   },
   "zh-Hans": {
     sector: "物流",
@@ -238,5 +235,66 @@ export const ukDeliveryNetworkCopy: Translations<OmoshipCopy> = {
       continueLabel: "继续",
       errorMessage: "出现问题，你的报名未能保存。请检查网络连接后重试。",
     },
+    sidebar: { title: "The Last Mile", subtitle: "走进英国配送网络" },
   },
 };
+
+/* ---- How the sections sidebar names this course's own stages ---- */
+
+const introCopy: Translations<StageCopy> = {
+  en: { label: "The delivery network", hint: "The guided tour of a delivery day" },
+  fr: { label: "Le réseau de livraison", hint: "La visite guidée d’une journée de livraison" },
+  de: { label: "Das Liefernetz", hint: "Die geführte Tour durch einen Liefertag" },
+  ar: { label: "شبكة التوصيل", hint: "جولة إرشادية في يوم توصيل" },
+  "zh-Hans": { label: "配送网络", hint: "配送一日的导览" },
+};
+
+const pathfindingCopy: Translations<StageCopy> = {
+  en: { label: "Task: pathfinding", hint: "Watch, explain and sort the algorithms" },
+  fr: { label: "Tâche : recherche de chemin", hint: "Observer, expliquer et classer les algorithmes" },
+  de: { label: "Aufgabe: Wegfindung", hint: "Algorithmen beobachten, erklären und einordnen" },
+  ar: { label: "مهمة: إيجاد المسار", hint: "شاهد الخوارزميات واشرحها وصنّفها" },
+  "zh-Hans": { label: "任务：寻路", hint: "观看、讲解并归类各种算法" },
+};
+
+const buildCopy: Translations<StageCopy> = {
+  en: { label: "Build: the project", hint: "The brief, the starter and your submission" },
+  fr: { label: "Construire : le projet", hint: "Le cahier des charges, le projet de départ et votre rendu" },
+  de: { label: "Bauen: das Projekt", hint: "Der Auftrag, das Startprojekt und Ihre Abgabe" },
+  ar: { label: "البناء: المشروع", hint: "المهمة والمشروع الأولي وتسليمك" },
+  "zh-Hans": { label: "构建：项目", hint: "任务说明、起步项目和你的提交" },
+};
+
+export class LastMileOmoship extends Omoship {
+  readonly slug = "uk-delivery-network";
+  readonly capacity = 20;
+  readonly status: OmoshipStatus = "open";
+  readonly feedbackDays = 5;
+  readonly tools = [
+    { name: "Git", icon: "git" },
+    { name: "GitHub", icon: "github" },
+    { name: "Node.js", icon: "node" },
+    { name: "TypeScript", icon: "typescript" },
+  ];
+
+  /* The task ids and addresses are stored against every student already on the course
+     and in links they may have kept, so they stay as they are. */
+  readonly stages = [
+    new OverviewStage(),
+    new WelcomeStage(),
+    /* Seven questions on the parcel's journey through the network */
+    new IntroStage({ copy: introCopy, questionCount: 7 }),
+    new TaskStage({ id: "pathfinding", segment: "week-1/pathfinding", taskId: "week-1-pathfinding", copy: pathfindingCopy }),
+    new InterludeStage({ segment: "week-1/interlude" }),
+    new BuildStage({ segment: "week-1/build", taskId: "week-1-build", copy: buildCopy }),
+  ];
+
+  /* The UK delivery map, cropped to the Midlands and the North */
+  readonly TileArt = TileMap as ComponentType<TileArtProps>;
+
+  protected readonly translations = copy;
+
+  protected importPages(): Promise<{ default: CoursePages }> {
+    return import("./pages");
+  }
+}

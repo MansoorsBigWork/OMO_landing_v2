@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router'
-import EmployerFrame, { dashboardPath, useEmployerData } from './EmployerFrame.jsx'
+import EmployerFrame, { useEmployerOmoships } from './EmployerFrame.jsx'
 import OmoshipTile from '../../components/OmoshipTile.jsx'
-import { omoships } from '../../courses/index.ts'
 import { fill, useCopy } from '../../a11y/i18n.ts'
 import '../../styles/omoships.css'
 
@@ -121,11 +120,10 @@ function BuildCard({ t }) {
 
 export default function EmployerHome() {
   const { user } = useOutletContext()
-  const { omoship } = useEmployerData()
   const t = useCopy(COPY)
   const firstName = user.firstName || user.fullName?.trim().split(/\s+/)[0]
-  // The employer's OMOships, from the course registry: the pilot for now
-  const mine = omoships.filter((course) => course.slug === omoship.slug)
+  // The employer's OMOships: the pilot for now
+  const mine = useEmployerOmoships()
 
   return (
     <EmployerFrame title={t.title}>
@@ -147,7 +145,7 @@ export default function EmployerHome() {
             <OmoshipTile
               key={course.slug}
               course={course}
-              to={dashboardPath(course.slug)}
+              to={course.dashboardPath()}
               ctaLabel={t.cta}
               badge={t.badge}
             />

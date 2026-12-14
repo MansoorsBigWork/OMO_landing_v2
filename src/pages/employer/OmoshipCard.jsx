@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
-import { OmoshipMap } from '../../components/OmoshipTile.jsx'
-import { coursePath, useLocalizedOmoship } from '../../courses/index.ts'
-import { useCopy } from '../../a11y/i18n.ts'
+import { useLocalizedOmoship } from '../../courses/index.ts'
+import { useCopy, useLang } from '../../a11y/i18n.ts'
 import '../../styles/omoship-tile.css'
 
 const COPY = {
@@ -47,20 +46,20 @@ const COPY = {
   },
 }
 
-/* The OMOship students see, as a card beside the dashboard: the course map, what it is and
+/* The OMOship students see, as a card beside the dashboard: its tile artwork, what it is and
    what students do in it. The whole card opens the course as a preview (CourseShell): the
    employer can try everything, but nothing they do is saved or scored. */
-export default function OmoshipCard({ course: source }) {
+export default function OmoshipCard({ course: omoship }) {
   const t = useCopy(COPY)
-  const course = useLocalizedOmoship(source)
-  // Found by its English label, then read in the current language
-  const commitmentIndex = source.stats.findIndex((s) => s.label === 'Commitment')
-  const commitment = commitmentIndex >= 0 ? course.stats[commitmentIndex]?.value : null
+  const lang = useLang()
+  const course = useLocalizedOmoship(omoship)
+  const TileArt = omoship.TileArt
+  const commitment = omoship.commitment(lang)
 
   return (
     <section className="otile ed-omo-card" aria-labelledby="ed-omo-card-title">
       <div className="otile-map" aria-hidden="true">
-        <OmoshipMap />
+        <TileArt />
         <span className="otile-status is-badge">{t.pilot}</span>
       </div>
       <div className="ed-omo-body">
@@ -84,7 +83,7 @@ export default function OmoshipCard({ course: source }) {
           {course.tools.map((tool) => <li key={tool.name}>{tool.name}</li>)}
         </ul>
         <div className="ed-omo-foot">
-          <Link className="otile-cta" to={coursePath(course.slug)}>
+          <Link className="otile-cta" to={omoship.path()}>
             {t.cta}
             <svg className="ed-flip-rtl" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
               <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

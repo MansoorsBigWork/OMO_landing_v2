@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "../shared/components/Button";
-import type { Omoship } from "../types";
+import type { OmoshipDetails } from "../types";
 import { resolvePlaceholders, slidesFor, welcomeCopy as welcomeCopyTable } from "./copy";
 import { fill, useCopy } from "../../a11y/i18n";
 import { capture } from "../shared/lib/analytics";
@@ -15,7 +15,7 @@ import Backdrop from "./Backdrop";
    held on the primary button, and a polite live region per change. */
 
 interface SlideshowProps {
-  omoship: Omoship;
+  omoship: OmoshipDetails;
   onExit: (kind: "completed" | "skipped", fromSlide: number) => void;
 }
 

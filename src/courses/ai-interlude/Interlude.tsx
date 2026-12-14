@@ -4,9 +4,9 @@ import BoltScene, { CONTINUE_AT, MESSAGE2_AT, CUES } from "./BoltScene";
 import { SCENE_H, SCENE_W } from "./physics";
 import BlurWords from "../shared/motion/BlurWords";
 import { useInterludeCopy, type InterludeLine } from "./copy";
-import type { Omoship } from "../types";
 import { capture } from "../shared/lib/analytics";
-import { recordInterludeSeen } from "../shared/lib/progressStore";
+import { useCourse, useStage } from "../core/CourseContext";
+import { InterludeStage } from "../core/Stage";
 import "./interlude.css";
 
 /* The AI interlude (Interlude Briefs A and B): a one-shot timeline over
@@ -42,7 +42,9 @@ function Line({ line, active }: { line: InterludeLine; active: boolean }) {
   );
 }
 
-export default function Interlude({ omoship }: { omoship: Omoship }) {
+export default function Interlude() {
+  const { omoship, progress } = useCourse();
+  const stage = useStage(InterludeStage);
   const interludeCopy = useInterludeCopy();
   const size1 = lineSize(interludeCopy.message1);
   const size2 = lineSize(interludeCopy.message2);
@@ -120,7 +122,7 @@ export default function Interlude({ omoship }: { omoship: Omoship }) {
     (kind: "completed" | "skipped") => {
       if (exiting.current) return;
       exiting.current = true;
-      recordInterludeSeen(omoship.slug);
+      stage.markSeen(progress);
       if (kind === "completed") {
         capture("interlude_completed", {
           timeOnContinue: continueShownAt.current
@@ -131,9 +133,9 @@ export default function Interlude({ omoship }: { omoship: Omoship }) {
         capture("interlude_skipped", { time: Math.round(performance.now() - startedAt.current) });
       }
       document.documentElement.style.overflow = "";
-      navigate(`/portal/omoships/${omoship.slug}/week-1/build`);
+      navigate(omoship.nextPath(stage));
     },
-    [navigate, omoship],
+    [navigate, omoship, progress, stage],
   );
 
   const onContinue = useCallback(() => {

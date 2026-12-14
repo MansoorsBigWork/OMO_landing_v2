@@ -1,16 +1,17 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useOutletContext, useParams } from "react-router";
 import { RouteTransitionProvider } from "./shared/components/RouteTransition";
-import { clearProgress, loadProgress, startPreview } from "./shared/lib/progressStore";
-import { findOmoship, localizeOmoship } from "./index";
+import { CourseProvider } from "./core/CourseContext";
+import { CourseProgress, PreviewProgress } from "./core/CourseProgress";
+import { findOmoship } from "./index";
 import { useCopy, useLang, type Translations } from "../a11y/i18n";
 import PortalBar from "../components/PortalBar.jsx";
 import "./shared/styles/app.css";
 
 /* Mounts one course at /portal/omoships/:slug/*. It sits inside
    RequireAuth, so the signed-in user comes from the outlet context. The
-   student's progress rows are loaded before any course page renders, so
-   the pages can read them synchronously. Anyone who isn't a student (an
+   student's progress (a CourseProgress) is loaded before any course page
+   renders, so the pages can read it synchronously through useCourse(). Anyone who isn't a student (an
    employer opening their OMOship) gets a preview: the course works the same,
    but nothing they do is saved. */
 
@@ -68,44 +69,42 @@ const shellCopy: Translations<ShellCopy> = {
 export default function CourseShell() {
   const { slug = "" } = useParams();
   const { user, signOut } = useOutletContext<PortalContext>();
-  const entry = findOmoship(slug);
+  const omoship = findOmoship(slug);
   const lang = useLang();
   const copy = useCopy(shellCopy);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [detail, setDetail] = useState("");
+  /* null while it loads, and again after leaving the course */
+  const [progress, setProgress] = useState<CourseProgress | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
   const isPreviewer = user.role !== "student";
+  const status = progress ? "ready" : detail !== null ? "error" : "loading";
 
   useEffect(() => {
-    if (!entry) return;
+    if (!omoship) return;
     let current = true;
-    setStatus("loading");
+    setProgress(null);
+    setDetail(null);
     if (isPreviewer) {
-      startPreview(user.id, entry.course.slug);
-      setStatus("ready");
-      return () => {
-        clearProgress();
-      };
+      setProgress(new PreviewProgress(omoship, user.id));
+      return () => setProgress(null);
     }
-    loadProgress(user.id, entry.course.slug)
-      .then(() => {
-        if (current) setStatus("ready");
+    CourseProgress.load(user.id, omoship)
+      .then((loaded) => {
+        if (current) setProgress(loaded);
       })
       .catch((error: Error) => {
-        if (!current) return;
-        setDetail(error.message);
-        setStatus("error");
+        if (current) setDetail(error.message);
       });
     return () => {
       current = false;
-      clearProgress();
+      setProgress(null);
     };
-  }, [entry, user.id, isPreviewer]);
+  }, [omoship, user.id, isPreviewer]);
 
   useEffect(() => {
-    if (entry) document.title = `${localizeOmoship(entry.course, lang).title} — OMO`;
-  }, [entry, lang]);
+    if (omoship) document.title = `${omoship.copy(lang).title} — OMO`;
+  }, [omoship, lang]);
 
-  if (!entry) return <Navigate to="/portal" replace />;
+  if (!omoship) return <Navigate to="/portal" replace />;
 
   return (
     <RouteTransitionProvider>
@@ -120,10 +119,12 @@ export default function CourseShell() {
           </p>
         )}
         <main className="shell-main" id="main">
-          {status === "ready" && (
-            <Suspense fallback={null}>
-              <entry.Routes />
-            </Suspense>
+          {progress && (
+            <CourseProvider omoship={omoship} progress={progress}>
+              <Suspense fallback={null}>
+                <omoship.Routes />
+              </Suspense>
+            </CourseProvider>
           )}
           {status === "error" && (
             <section className="course-error" role="alert">

@@ -12,13 +12,13 @@ import {
   useBuildText,
 } from "./data";
 import { useLang, type Lang } from "../../../a11y/i18n";
-import { ukDeliveryNetwork as course } from "../course";
 import { Callout, ChecklistItem, CodeBlock, StatusChip } from "./components";
 import FileTree from "./FileTree";
 import SubmissionForm from "./SubmissionForm";
 import viewerShot from "./assets/viewer-s01.png";
 import { capture } from "../../shared/lib/analytics";
-import { readBuildState, readSubmission, recordBuildState } from "../../shared/lib/progressStore";
+import { useCourse, useStage } from "../../core/CourseContext";
+import { BuildStage } from "../../core/Stage";
 import "./build.css";
 
 /* The build page (Build Brief B): the document the student lives in for
@@ -90,9 +90,11 @@ export default function Build() {
   const locale = lang === "en" ? "en-GB" : lang;
   const punct = PUNCTUATION[lang];
   const { prerequisites, memo, getCode, codebase, simFiles, contract, rules, ai, submission } = t;
-  const [state, setState] = useState(() => readBuildState(course.slug));
+  const { progress } = useCourse();
+  const stage = useStage(BuildStage);
+  const [state, setState] = useState(() => stage.pageState(progress));
   const [current, setCurrent] = useState<string>(sections[0].id);
-  const [submitted, setSubmitted] = useState(() => readSubmission(course.slug));
+  const [submitted, setSubmitted] = useState(() => progress.submission());
   const saveTimer = useRef(0);
   const stateRef = useRef(state);
   const { hash } = useLocation();
@@ -107,12 +109,12 @@ export default function Build() {
     stateRef.current = next;
     setState(next);
     window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => recordBuildState(course.slug, stateRef.current), 500);
-  }, []);
+    saveTimer.current = window.setTimeout(() => stage.savePageState(progress, stateRef.current), 500);
+  }, [progress, stage]);
 
   useEffect(() => {
     capture("build_page_viewed");
-    const saved = readBuildState(course.slug);
+    const saved = stage.pageState(progress);
     /* A section hash from the course sidebar wins over the saved place */
     if (window.location.hash) {
       document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
@@ -120,7 +122,7 @@ export default function Build() {
     const onScroll = () => {
       stateRef.current = { ...stateRef.current, scroll: window.scrollY };
       window.clearTimeout(saveTimer.current);
-      saveTimer.current = window.setTimeout(() => recordBuildState(course.slug, stateRef.current), 500);
+      saveTimer.current = window.setTimeout(() => stage.savePageState(progress, stateRef.current), 500);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {

@@ -1,16 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, Navigate, NavLink, useOutletContext } from 'react-router'
 import PortalBar from '../../components/PortalBar.jsx'
 import SiteFooter from '../../components/SiteFooter.jsx'
 import { landingPathFor } from '../../lib/auth.js'
-import { useCopy } from '../../a11y/i18n.ts'
-import { omoships, useLocalizedOmoship } from '../../courses/index.ts'
-import { SAMPLE_NOW, SAMPLE_OMOSHIP, SAMPLE_STUDENTS } from '../../employer/sampleData.js'
+import { useCopy, useLang } from '../../a11y/i18n.ts'
+import { omoships } from '../../courses/index.ts'
+import { SampleCohortSource } from '../../employer/CohortSource.ts'
+import { EmployerDashboard } from '../../employer/EmployerDashboard.ts'
 import '../../styles/portal.css'
 import '../../styles/omoships.css'
 import '../../styles/employer.css'
-
-export const dashboardPath = (slug) => `/portal/dashboard/${slug}`
 
 const COPY = {
   en: {
@@ -60,28 +59,35 @@ const COPY = {
   },
 }
 
-/* The employer's OMOships and their students. Sample data for now; real students will come
-   from student_profiles, enrolments and submission_results, built into the same shape.
-   `now` is the date the figures are measured to (fixed for the sample). */
-export function useEmployerData(slug) {
-  const omoship = slug && slug !== SAMPLE_OMOSHIP.slug ? null : SAMPLE_OMOSHIP
-  return { omoship, students: SAMPLE_STUDENTS, now: SAMPLE_NOW, isSample: true }
+/* Where the employer pages get their students. Sample students for now; real ones will come
+   from a CohortSource that reads student_profiles, enrolments and submission_results. */
+const source = new SampleCohortSource()
+
+/* The employer's OMOships, from the course registry: those the source has students for */
+export function useEmployerOmoships() {
+  return omoships.filter((omoship) => source.has(omoship))
 }
 
-/* The OMOship's title in the current language, from the course registry when it has the course */
+/* The dashboard for one of the employer's OMOships (an EmployerDashboard), or null when the
+   slug isn't one of theirs. */
+export function useEmployerDashboard(slug) {
+  const omoship = useEmployerOmoships().find((mine) => mine.slug === slug)
+  return useMemo(() => (omoship ? EmployerDashboard.open(omoship, source) : null), [omoship])
+}
+
+/* The OMOship's title in the current language */
 export function useOmoshipTitle(omoship) {
-  const course = omoships.find((c) => c.slug === omoship?.slug)
-  const localized = useLocalizedOmoship(course ?? omoships[0])
-  return course ? localized.title : omoship?.title
+  const lang = useLang()
+  return omoship?.copy(lang).title
 }
 
 /* Top bar and notices shared by every employer page; company details and log out are in the
    account menu. Inside an OMOship (`omoship`) the bar below holds its Overview / Analytics
    tabs, a back link sits above the page (to the OMOships unless `back` says otherwise) and
-   the OMO footer closes it. Only employers get in. */
+   the OMO footer closes it. `omoship` is the Omoship itself. Only employers get in. */
 export default function EmployerFrame({ title, omoship, back, children }) {
   const { user, signOut } = useOutletContext() // RequireAuth has already loaded a signed-in user
-  const { isSample } = useEmployerData()
+  const isSample = source.isSample
   const t = useCopy(COPY)
   const omoshipTitle = useOmoshipTitle(omoship)
   const footerLinks = [
@@ -102,7 +108,7 @@ export default function EmployerFrame({ title, omoship, back, children }) {
 
   if (user.role !== 'employer') return <Navigate to={landingPathFor(user)} replace />
 
-  const base = omoship && dashboardPath(omoship.slug)
+  const base = omoship?.dashboardPath()
 
   return (
     <div className="portal ed">

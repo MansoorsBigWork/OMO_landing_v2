@@ -2,9 +2,9 @@ import { useId, useMemo } from "react";
 import type { IntroQuestion } from "../data";
 import { useIntroContent } from "../data";
 import { fill } from "../../../../a11y/i18n";
-import { studentSeed, type AnswerRecord } from "../../../shared/lib/progressStore";
+import type { AnswerRecord } from "../../../core/CourseProgress";
+import { useCourse } from "../../../core/CourseContext";
 import { seededShuffle } from "../../../shared/lib/shuffle";
-import { ukDeliveryNetwork as course } from "../../course";
 
 /* One question per section. Radio behaviour restyled from the 21st.dev
    Question Tool starting point to OMO tokens: selection answers at once,
@@ -21,12 +21,13 @@ interface QuestionProps {
 
 export default function Question({ question, number, answer, onAnswer }: QuestionProps) {
   const { copy } = useIntroContent();
+  const { progress } = useCourse();
   const name = useId();
   const answered = answer !== undefined;
   /* Shuffled per student and question, so the right answer is not always in the same slot */
   const options = useMemo(
-    () => seededShuffle(question.options, `${studentSeed(course.slug)}:${question.id}`),
-    [question],
+    () => seededShuffle(question.options, `${progress.userId}:${question.id}`),
+    [question, progress],
   );
 
   return (

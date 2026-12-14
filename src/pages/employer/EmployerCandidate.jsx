@@ -1,18 +1,7 @@
 import { Navigate, useParams } from 'react-router'
-import EmployerFrame, { dashboardPath, useEmployerData } from './EmployerFrame.jsx'
-import { INTRO_QUESTIONS } from '../../employer/sampleData.js'
+import EmployerFrame, { useEmployerDashboard } from './EmployerFrame.jsx'
 import { fill, useCopy, useLang } from '../../a11y/i18n.ts'
-import {
-  daysToSubmit,
-  fullName,
-  goalLabel,
-  initials,
-  intlLocale,
-  rankCandidates,
-  sectorLabel,
-  stageLabel,
-  totalScore,
-} from '../../employer/stats.js'
+import { goalLabel, intlLocale, sectorLabel, stageLabel } from '../../employer/labels.js'
 
 const COPY = {
   en: {
@@ -219,17 +208,18 @@ function ScoreCard({ title, score, feedback, feedbackLabel, children }) {
 
 export default function EmployerCandidate() {
   const { slug, id } = useParams()
-  const { omoship, students, isSample } = useEmployerData(slug)
+  const dashboard = useEmployerDashboard(slug)
   const t = useCopy(COPY)
   const lang = useLang()
-  const ranked = rankCandidates(students)
-  const student = ranked.find((s) => s.id === id)
+  const student = dashboard?.cohort.find(id)
 
-  if (!omoship) return <Navigate to="/portal" replace />
-  if (!student) return <Navigate to={dashboardPath(omoship.slug)} replace />
+  if (!dashboard) return <Navigate to="/portal" replace />
+  if (!student) return <Navigate to={dashboard.path()} replace />
 
   const { submission } = student
-  const days = daysToSubmit(student)
+  const { omoship, isSample } = dashboard
+  const ranked = dashboard.cohort.ranked()
+  const days = student.daysToSubmit
   const studying = [student.university, student.subject].filter(Boolean).join(' · ') || stageLabel(student)
   const formatDate = (iso) =>
     new Date(iso).toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' })
@@ -238,15 +228,15 @@ export default function EmployerCandidate() {
 
   return (
     <EmployerFrame
-      title={fullName(student)}
+      title={student.fullName}
       omoship={omoship}
-      back={{ to: dashboardPath(omoship.slug), label: t.back }}
+      back={{ to: dashboard.path(), label: t.back }}
     >
 
       <section className="ed-card ed-person">
-        <div className="ed-avatar" aria-hidden="true">{initials(student)}</div>
+        <div className="ed-avatar" aria-hidden="true">{student.initials}</div>
         <div className="ed-person-main">
-          <h1 className="ed-h1">{fullName(student)}</h1>
+          <h1 className="ed-h1">{student.fullName}</h1>
           <p className="ed-person-meta">
             {studying} · {stageLabel(student)} ·{' '}
             {fill(student.stage === 'graduated' ? t.graduated : t.finishes, { year: student.graduationYear })}
@@ -255,7 +245,7 @@ export default function EmployerCandidate() {
         <div className="ed-person-scores">
           <div>
             <span className="ed-stat-label">{t.total}</span>
-            <span className="ed-big-num">{totalScore(student)}<span>/100</span></span>
+            <span className="ed-big-num">{student.totalScore}<span>/100</span></span>
           </div>
           <div className="ed-divider" aria-hidden="true" />
           <div>
@@ -296,10 +286,10 @@ export default function EmployerCandidate() {
               <dd>
                 {student.introCorrect == null
                   ? t.notRecorded
-                  : fill(t.quizScore, { n: student.introCorrect, total: INTRO_QUESTIONS })}
+                  : fill(t.quizScore, { n: student.introCorrect, total: dashboard.quizTotal })}
               </dd>
             </div>
-            <div><dt>{t.pathfinding}</dt><dd>{student.pathfindingDone ? t.allSorted : t.notFinished}</dd></div>
+            <div><dt>{t.pathfinding}</dt><dd>{student.taskDone ? t.allSorted : t.notFinished}</dd></div>
           </dl>
         </section>
 

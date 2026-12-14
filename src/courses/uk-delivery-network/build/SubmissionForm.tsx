@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { starter, useBuildText, type FormError } from "./data";
 import { fill, useLang } from "../../../a11y/i18n";
-import { ukDeliveryNetwork as course } from "../course";
 import { capture } from "../../shared/lib/analytics";
-import { courseDeadline, enrolledAt, readSubmission, recordSubmission, type Submission } from "../../shared/lib/progressStore";
+import { useCourse } from "../../core/CourseContext";
+import type { Submission } from "../../core/Submission";
 
 /* The two-link submission (Build Brief B, Part 7.3). Client-side
    validation, then a reachability check on the repository through the
@@ -22,17 +22,19 @@ const punctColon = (lang: string) => (lang === "fr" ? "{label} : " : lang === "z
 
 /* The OMOship's fixed deadline when it has one, otherwise 14 days from enrolment */
 export function useDeadline(): { deadline: Date; closed: boolean; hoursLeft: number } {
+  const { progress } = useCourse();
   return useMemo(() => {
-    const fixed = courseDeadline(course.slug);
-    const start = enrolledAt(course.slug) ?? Date.now();
+    const fixed = progress.deadline();
+    const start = progress.enrolledAt() ?? Date.now();
     const deadline = new Date(fixed ?? start + DEADLINE_DAYS * 24 * 3600 * 1000);
     const msLeft = deadline.getTime() - Date.now();
     return { deadline, closed: msLeft <= 0, hoursLeft: Math.floor(msLeft / 3600000) };
-  }, []);
+  }, [progress]);
 }
 
 export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submission) => void }) {
   const { submission } = useBuildText();
+  const { omoship, progress } = useCourse();
   const lang = useLang();
   const locale = lang === "en" ? "en-GB" : lang;
   const [repoUrl, setRepoUrl] = useState("");
@@ -41,7 +43,7 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
   /* Error keys, not messages, so a shown error follows a language change */
   const [errors, setErrors] = useState<Partial<Record<"repo" | "video" | "ownWork" | "form", FormError>>>({});
   const [checking, setChecking] = useState(false);
-  const [done, setDone] = useState<Submission | null>(() => readSubmission(course.slug));
+  const [done, setDone] = useState<Submission | null>(() => progress.submission());
   const { deadline, closed, hoursLeft } = useDeadline();
 
   const deadlineText = deadline.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
@@ -76,7 +78,7 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
       }
       let row: Submission;
       try {
-        row = await recordSubmission(course.slug, repoUrl.trim(), videoUrl.trim());
+        row = await progress.submit(repoUrl.trim(), videoUrl.trim());
       } catch {
         setErrors({ form: "saveFailed" });
         capture("build_submission_attempted", { errors: ["saveFailed"] });
@@ -105,11 +107,11 @@ export default function SubmissionForm({ onSubmitted }: { onSubmitted: (s: Submi
         {done.status === "released" ? (
           <div className="bp-feedback">
             <h4>{submission.form.feedbackTitle}</h4>
-            {done.score !== null && <p>{fill(submission.form.scoreTemplate, { score: done.score.toLocaleString(locale) })}</p>}
+            {done.totalScore !== null && <p>{fill(submission.form.scoreTemplate, { score: done.totalScore.toLocaleString(locale) })}</p>}
             {done.feedback && <p>{done.feedback}</p>}
           </div>
         ) : (
-          <p>{fill(submission.form.successBody, { n: course.feedbackDays.toLocaleString(locale) })}</p>
+          <p>{fill(submission.form.successBody, { n: omoship.feedbackDays.toLocaleString(locale) })}</p>
         )}
         {!closed && done.status === "submitted" && (
           <button type="button" className="bp-link" onClick={() => setDone(null)}>

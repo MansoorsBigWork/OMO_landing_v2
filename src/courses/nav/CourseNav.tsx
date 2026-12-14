@@ -1,81 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { courseNavCopy, navStages, type NavStageId } from "./stages";
-import { ukDeliveryNetwork as course } from "../course";
-import type { AlgorithmSlide } from "../pathfinding/data";
-import { usePathfindingCopy } from "../pathfinding/copy";
-import { sections as buildSections, useBuildText } from "../build/data";
-import { fill, useCopy } from "../../../a11y/i18n";
-import {
-  hasCompletedIntro,
-  hasCompletedTask,
-  hasSeenWelcome,
-  isEnrolled,
-  readBuildState,
-  readSubmission,
-  readTaskState,
-} from "../../shared/lib/progressStore";
-import { capture } from "../../shared/lib/analytics";
+import { courseNavCopy } from "./copy";
+import { useCourse } from "../core/CourseContext";
+import { fill, useCopy, useLang } from "../../a11y/i18n";
+import { capture } from "../shared/lib/analytics";
 import "./course-nav.css";
 
 /* The course sections sidebar: an amber ribbon hanging near the top
-   left opens a panel listing the course's stages. A stage unlocks when
-   the one before it is complete; locked stages are listed but cannot
-   be opened. The two stages with sections of their own, the
-   pathfinding task and the build page, expand to link straight to a
-   slide or a page section. */
-
-const PF_TASK = "week-1-pathfinding";
-
-const doneChecks: Record<NavStageId, (slug: string) => boolean> = {
-  overview: (slug) => isEnrolled(slug),
-  welcome: (slug) => hasSeenWelcome(slug),
-  intro: (slug) => hasCompletedIntro(slug),
-  pathfinding: (slug) => hasCompletedTask(slug, PF_TASK),
-  build: (slug) => readSubmission(slug) !== null,
-};
-
-interface NavChild {
-  id: string;
-  label: string;
-  to: string;
-  done: boolean;
-  unlocked: boolean;
-}
-
-function childrenFor(
-  stageId: NavStageId,
-  base: string,
-  stageUnlocked: boolean,
-  buildLabels: Record<string, { navLabel: string }>,
-  slides: ReadonlyArray<AlgorithmSlide>,
-): NavChild[] {
-  if (stageId === "pathfinding") {
-    const state = readTaskState(course.slug, PF_TASK);
-    const taskDone = hasCompletedTask(course.slug, PF_TASK);
-    const slideDone = (i: number) =>
-      (state[slides[i].id]?.locked?.length ?? 0) >= slides[i].statements.length;
-    return slides.map((s, i) => ({
-      id: s.id,
-      label: s.name,
-      to: `${base}?slide=${s.id}`,
-      done: slideDone(i),
-      unlocked:
-        stageUnlocked && (taskDone || i === 0 || slideDone(i - 1) || state[s.id] !== undefined),
-    }));
-  }
-  if (stageId === "build") {
-    const read = readBuildState(course.slug).readSections;
-    return buildSections.map((sec) => ({
-      id: sec.id,
-      label: buildLabels[sec.id]?.navLabel ?? sec.navLabel,
-      to: `${base}#${sec.id}`,
-      done: read.includes(sec.id),
-      unlocked: stageUnlocked,
-    }));
-  }
-  return [];
-}
+   left opens a panel listing the course's stages (Omoship.stageStates).
+   A stage unlocks when the one before it is complete; locked stages are
+   listed but cannot be opened. Stages with sections of their own, such as
+   a task's slides or the build page, expand to link straight to one. */
 
 const tick = (
   <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -92,8 +27,10 @@ const padlock = (
 
 export default function CourseNav() {
   const copy = useCopy(courseNavCopy);
-  const buildText = useBuildText();
-  const pathfindingSlides = usePathfindingCopy().slides;
+  const { omoship, progress } = useCourse();
+  /* Stage labels and section names are read in this language */
+  const lang = useLang();
+  const heading = omoship.copy(lang).sidebar;
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const location = useLocation();
@@ -131,24 +68,18 @@ export default function CourseNav() {
   }, [open, close]);
 
   /* Before enrolling there is nothing to navigate: the overview stands alone */
-  const overviewPath = navStages[0].path.replace("{slug}", course.slug);
-  if (location.pathname === overviewPath && !isEnrolled(course.slug)) return null;
+  if (location.pathname === omoship.path() && !progress.isEnrolled()) return null;
 
   /* Progress is read fresh on every render while open, so the list
      always reflects the stored state. */
-  const done = navStages.map((s) => doneChecks[s.id](course.slug));
-  const stages = navStages.map((s, i) => {
-    const to = s.path.replace("{slug}", course.slug);
-    const unlocked = i === 0 || done[i - 1];
-    return {
-      ...s,
-      ...copy.stages[s.id],
-      to,
-      done: done[i],
-      unlocked,
-      children: childrenFor(s.id, to, unlocked, buildText.sections, pathfindingSlides),
-    };
-  });
+  const stages = omoship.stageStates(progress).map(({ stage, to, done, unlocked, sections }) => ({
+    id: stage.id,
+    ...stage.text(lang),
+    to,
+    done,
+    unlocked,
+    children: sections,
+  }));
 
   const openPanel = () => {
     capture("course_nav_opened");
@@ -186,8 +117,8 @@ export default function CourseNav() {
           >
             <header className="cn-head">
               <div>
-                <p className="cn-title">{copy.title}</p>
-                <p className="cn-subtitle">{copy.subtitle}</p>
+                <p className="cn-title">{heading.title}</p>
+                <p className="cn-subtitle">{heading.subtitle}</p>
               </div>
               <button type="button" className="cn-close" onClick={close} aria-label={copy.close}>
                 <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">

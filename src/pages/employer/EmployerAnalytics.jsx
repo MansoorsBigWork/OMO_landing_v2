@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { Navigate, useParams } from 'react-router'
-import EmployerFrame, { useEmployerData, useOmoshipTitle } from './EmployerFrame.jsx'
+import EmployerFrame, { useEmployerDashboard, useOmoshipTitle } from './EmployerFrame.jsx'
 import { SignupsChart } from './charts.jsx'
 import { fill, useCopy, useLang } from '../../a11y/i18n.ts'
-import { breakdown, goalLabel, overviewStats, sectorLabel, stageLabel, timeline } from '../../employer/stats.js'
+import { goalLabel, sectorLabel, stageLabel } from '../../employer/labels.js'
 
 const TOP_ROWS = 8
 
@@ -141,27 +141,30 @@ function Breakdown({ title, note, rows, total, moreText }) {
 
 export default function EmployerAnalytics() {
   const { slug } = useParams()
-  const { omoship, students, now } = useEmployerData(slug)
+  const dashboard = useEmployerDashboard(slug)
+  const omoship = dashboard?.omoship
   const t = useCopy(COPY)
   const lang = useLang()
   const omoshipTitle = useOmoshipTitle(omoship)
-  const total = students.length
-  const stats = useMemo(() => overviewStats(students, now), [students, now])
-  const points = useMemo(() => timeline(students, now), [students, now])
+  const stats = useMemo(() => dashboard?.overview(), [dashboard])
+  const points = useMemo(() => dashboard?.timeline(), [dashboard])
   // Row labels come out in the current language, so the breakdowns are rebuilt when it changes
   const sections = useMemo(
-    () => [
-      { key: 'studying', rows: breakdown(students, (s) => s.university ?? stageLabel(s)) },
-      { key: 'subjects', rows: breakdown(students, (s) => s.subject) },
-      { key: 'stage', rows: breakdown(students, (s) => s.stage, (v) => stageLabel({ stage: v })) },
-      { key: 'finishing', rows: breakdown(students, (s) => s.graduationYear).sort((a, b) => a.value - b.value) },
-      { key: 'goals', rows: breakdown(students, (s) => s.goals, goalLabel) },
-      { key: 'sectors', rows: breakdown(students, (s) => s.sectors, sectorLabel) },
-    ],
-    [students, lang],
+    () =>
+      dashboard && [
+        { key: 'studying', rows: dashboard.breakdown((s) => s.studyPlace) },
+        { key: 'subjects', rows: dashboard.breakdown((s) => s.subject) },
+        { key: 'stage', rows: dashboard.breakdown((s) => s.stage, (v) => stageLabel({ stage: v })) },
+        { key: 'finishing', rows: dashboard.breakdown((s) => s.graduationYear).sort((a, b) => a.value - b.value) },
+        { key: 'goals', rows: dashboard.breakdown((s) => s.goals, goalLabel) },
+        { key: 'sectors', rows: dashboard.breakdown((s) => s.sectors, sectorLabel) },
+      ],
+    [dashboard, lang],
   )
 
-  if (!omoship) return <Navigate to="/portal" replace />
+  if (!dashboard) return <Navigate to="/portal" replace />
+
+  const total = dashboard.cohort.size
 
   return (
     <EmployerFrame title={fill(t.title, { omoship: omoshipTitle })} omoship={omoship}>

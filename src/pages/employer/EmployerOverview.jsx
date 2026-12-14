@@ -1,28 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import EmployerFrame, { dashboardPath, useEmployerData, useOmoshipTitle } from './EmployerFrame.jsx'
+import EmployerFrame, { useEmployerDashboard, useOmoshipTitle } from './EmployerFrame.jsx'
 import OmoshipCard from './OmoshipCard.jsx'
 import { SignupsChart } from './charts.jsx'
-import { omoships } from '../../courses/index.ts'
 import { fill, useCopy, useLang } from '../../a11y/i18n.ts'
-import {
-  HIRING_GOALS,
-  RECENT_DAYS,
-  TOP_PICKS,
-  TOP_SCORE,
-  candidateFilters,
-  candidatesCsv,
-  fullName,
-  goalLabel,
-  overviewStats,
-  rankCandidates,
-  recentStats,
-  scoreBands,
-  shortStage,
-  timeline,
-  totalScore,
-} from '../../employer/stats.js'
-import { INTRO_QUESTIONS } from '../../employer/sampleData.js'
+import { HIRING_GOALS, RECENT_DAYS, TOP_PICKS, TOP_SCORE, goalLabel, shortStage } from '../../employer/labels.js'
 
 const COPY = {
   en: {
@@ -331,8 +313,8 @@ function Highlight({ value, title, children, accent }) {
   )
 }
 
-function ScoreDistribution({ students, graded, t }) {
-  const bands = scoreBands(students)
+function ScoreDistribution({ dashboard, graded, t }) {
+  const bands = dashboard.scoreBands()
   const max = Math.max(1, ...bands.map((b) => b.count))
   return (
     <section className="ed-card ed-side-card">
@@ -353,8 +335,8 @@ function ScoreDistribution({ students, graded, t }) {
   )
 }
 
-function downloadCsv(ranked, filename) {
-  const blob = new Blob([`﻿${candidatesCsv(ranked)}`], { type: 'text/csv;charset=utf-8' })
+function downloadCsv(csv, filename) {
+  const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = Object.assign(document.createElement('a'), { href: url, download: filename })
   link.click()
@@ -363,22 +345,23 @@ function downloadCsv(ranked, filename) {
 
 export default function EmployerOverview() {
   const { slug } = useParams()
-  const { omoship, students, now } = useEmployerData(slug)
+  const dashboard = useEmployerDashboard(slug)
+  const omoship = dashboard?.omoship
   const t = useCopy(COPY)
   const lang = useLang()
   const title = useOmoshipTitle(omoship)
-  const stats = useMemo(() => overviewStats(students, now), [students, now])
-  const recent = useMemo(() => recentStats(students, now), [students, now])
-  const ranked = useMemo(() => rankCandidates(students), [students])
+  const stats = useMemo(() => dashboard?.overview(), [dashboard])
+  const recent = useMemo(() => dashboard?.recent(), [dashboard])
+  const points = useMemo(() => dashboard?.timeline(), [dashboard])
   // Filter labels are in the current language, so they're rebuilt when it changes
-  const filters = useMemo(() => candidateFilters(stats.soonYear), [stats.soonYear, lang])
+  const filters = useMemo(() => dashboard?.cohort.filters(dashboard.soonYear), [dashboard, lang])
   const [filterKey, setFilterKey] = useState('all')
+
+  if (!dashboard) return <Navigate to="/portal" replace />
+
+  const ranked = dashboard.cohort.ranked()
   const filter = filters.find((f) => f.key === filterKey) ?? filters[0]
   const shown = ranked.filter(filter.test)
-  const points = useMemo(() => timeline(students, now), [students, now])
-  const course = omoships.find((c) => c.slug === omoship?.slug)
-
-  if (!omoship) return <Navigate to="/portal" replace />
 
   function showFilter(key) {
     setFilterKey(key)
@@ -392,7 +375,7 @@ export default function EmployerOverview() {
           <span className="ed-eyebrow">{t.eyebrow}</span>
           <h1 className="ed-h1">{title}</h1>
         </div>
-        <button type="button" className="ed-btn ed-btn-primary" onClick={() => downloadCsv(shown, t.csvName)}>
+        <button type="button" className="ed-btn ed-btn-primary" onClick={() => downloadCsv(dashboard.cohort.toCsv(shown), t.csvName)}>
           {t.download}
         </button>
       </div>
@@ -445,7 +428,7 @@ export default function EmployerOverview() {
           <section className="ed-card ed-chart-card" aria-labelledby="ed-signups-title">
             <div className="ed-card-head">
               <h2 id="ed-signups-title" className="ed-h2">{t.chartTitle}</h2>
-              <Link className="ed-text-link" to={`${dashboardPath(omoship.slug)}/analytics`}>
+              <Link className="ed-text-link" to={dashboard.path('analytics')}>
                 {t.fullAnalytics} <span className="ed-back-arrow" aria-hidden="true">→</span>
               </Link>
             </div>
@@ -514,15 +497,15 @@ export default function EmployerOverview() {
                     <tr key={s.id} className={s.rank <= TOP_PICKS ? 'is-top' : undefined}>
                       <td className="is-num is-muted">{s.rank}</td>
                       <td>
-                        <Link className="ed-name" to={`${dashboardPath(omoship.slug)}/candidates/${s.id}`}>{fullName(s)}</Link>
+                        <Link className="ed-name" to={dashboard.candidatePath(s)}>{s.fullName}</Link>
                       </td>
                       <td>{s.university ?? shortStage(s)}</td>
                       <td className="is-muted">{s.subject ?? '–'}</td>
                       <td className="is-num">{s.graduationYear}</td>
-                      <td className="is-num">{s.introCorrect == null ? '–' : `${s.introCorrect}/${INTRO_QUESTIONS}`}</td>
+                      <td className="is-num">{s.introCorrect == null ? '–' : `${s.introCorrect}/${dashboard.quizTotal}`}</td>
                       <td className="is-num">{s.submission.projectScore}</td>
                       <td className="is-num">{s.submission.videoScore}</td>
-                      <td className="is-num is-total">{totalScore(s)}</td>
+                      <td className="is-num is-total">{s.totalScore}</td>
                     </tr>
                   ))}
                   {!shown.length && (
@@ -539,7 +522,7 @@ export default function EmployerOverview() {
         </div>
 
         <aside className="ed-layout-side">
-          {course && <OmoshipCard course={course} />}
+          <OmoshipCard course={omoship} />
           <section className="ed-card ed-side-card">
             <h2 className="ed-h2">{t.howBuilt}</h2>
             <div className="ed-rubric">
@@ -552,7 +535,7 @@ export default function EmployerOverview() {
             </div>
             <p className="ed-muted ed-small">{t.markedBy}</p>
           </section>
-          <ScoreDistribution students={students} graded={stats.graded} t={t} />
+          <ScoreDistribution dashboard={dashboard} graded={stats.graded} t={t} />
         </aside>
       </div>
 
