@@ -94,9 +94,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.25rem;
+  gap: 1.3125rem;
   text-align: center;
-  padding: 2rem;
+  padding: 2.125rem;
   transition: opacity 300ms ease;
 }
 
@@ -136,12 +136,12 @@
 }
 
 .amber-continue {
-  margin-top: 1.25rem;
+  margin-top: 1.3125rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.5rem;
   height: 3.25rem;
-  padding: 0 2.25rem;
+  padding: 0 2.125rem;
   border: none;
   border-radius: 999px;
   background: var(--omo-canvas);
@@ -227,10 +227,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
+  gap: 0.5rem 1.3125rem;
   /* The start padding clears the course ribbon hanging at the start edge */
-  padding-block: 0.625rem;
-  padding-inline: 4.5rem 1.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 5.5625rem 1.3125rem;
   border-bottom: 1px solid var(--omo-canvas-shade);
   flex: none;
 }
@@ -286,8 +286,8 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 24px;
-  gap: 0.625rem;
+  padding: 21px;
+  gap: 0.5rem;
 }
 
 .sim-map {
@@ -331,7 +331,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.8125rem;
   flex-wrap: wrap;
 }
 
@@ -339,22 +339,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.3125rem;
 }
 
 .sim-controls .btn {
   font-size: 0.9375rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.8125rem;
 }
 
 .sim-speeds {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.3125rem;
   margin-inline-start: 0.5rem;
 }
 
 .sim-speed {
-  padding: 0.375rem 0.625rem;
+  padding: 0.3125rem 0.5rem;
   border: 1.5px solid var(--omo-canvas-shade);
   border-radius: 0.5rem;
   background: none;
@@ -377,7 +377,7 @@
 
 .sim-readouts {
   display: flex;
-  gap: 1.5rem;
+  gap: 1.3125rem;
   margin: 0;
 }
 
@@ -416,7 +416,7 @@
 
   .sim {
     height: auto;
-    padding: 16px;
+    padding: 13px;
   }
 
   .sim-map {
@@ -431,18 +431,18 @@
   }
 
   .dark-panel {
-    margin: 8px 16px 16px;
+    margin: 8px 13px 13px;
   }
 
   .sim-readouts {
-    gap: 1rem;
+    gap: 0.8125rem;
   }
 }
 
 /* ---- The dark panel (Brief 4 v2, Part 6.2 tokens) ---- */
 .task-panel {
   display: flex;
-  padding: 16px;
+  padding: 13px;
 }
 
 .dark-panel {
@@ -484,15 +484,15 @@
   min-height: 36px;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0 12px;
+  gap: 0.8125rem;
+  padding: 0 13px;
   background: var(--dk-surface);
   border-bottom: 1px solid var(--dk-border);
 }
 
 .dk-dots {
   display: flex;
-  gap: 6px;
+  gap: 5px;
 }
 
 .dk-dots i {
@@ -525,14 +525,14 @@
 .dk-seg {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.3125rem;
   border: none;
   background: none;
   color: var(--dk-muted);
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 600;
-  padding: 3px 10px;
+  padding: 3px 8px;
   border-radius: 5px;
   cursor: pointer;
 }
@@ -564,11 +564,11 @@
 
 .dk-desc {
   flex: none;
-  padding: 12px 16px 4px;
+  padding: 13px 13px 5px;
 }
 
 .dk-desc h2 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.3125rem;
   font-size: 1.0625rem;
   color: var(--dk-text);
 }
@@ -592,7 +592,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 0;
+  padding: 13px 0;
 }
 
 .dk-code {
@@ -619,14 +619,14 @@
   color: var(--dk-gutter);
   font-size: 0.8125rem;
   text-align: right;
-  padding-right: 12px;
+  padding-right: 13px;
   user-select: none;
 }
 
 .dk-text-line {
   white-space: pre-wrap;
   word-break: break-word;
-  padding-right: 16px;
+  padding-right: 13px;
   color: var(--dk-text);
 }
 
@@ -640,11 +640,11 @@
 /* The callout drops below the highlighted line and pushes lines down */
 .dk-callout {
   grid-column: 2;
-  margin: 6px 16px 8px 0;
+  margin: 5px 13px 8px 0;
   background: var(--dk-surface);
   border: 1px solid var(--dk-border);
   border-radius: 10px;
-  padding: 12px 14px;
+  padding: 13px 13px;
   max-width: 340px;
   position: relative;
   animation: dk-callout-in 240ms cubic-bezier(0.33, 1, 0.68, 1) both;
@@ -682,7 +682,7 @@
 }
 
 .dk-callout-title {
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.3125rem;
   font-size: 0.75rem;
   color: var(--dk-muted);
   letter-spacing: 0.04em;
@@ -709,7 +709,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 13px;
   background: var(--dk-surface);
   border-top: 1px solid var(--dk-border);
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -722,8 +722,8 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 10px 16px 14px;
+  gap: 0.8125rem;
+  padding: 8px 13px 13px;
   background: var(--dk-bg);
 }
 
@@ -738,7 +738,7 @@
   font-family: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
-  padding: 0.5rem 1.125rem;
+  padding: 0.5rem 1.3125rem;
   border-radius: 8px;
   cursor: pointer;
 }
@@ -769,7 +769,7 @@
   font-family: inherit;
   font-size: 0.875rem;
   cursor: pointer;
-  padding: 0.25rem 0.375rem;
+  padding: 0.3125rem 0.3125rem;
 }
 
 .dk-link:hover:not(:disabled) {
@@ -789,11 +789,11 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 8px 16px 0;
+  padding: 8px 13px 0;
 }
 
 .dk-sort-head h3 {
-  margin: 0.25rem 0;
+  margin: 0.3125rem 0;
   font-size: 1rem;
   color: var(--dk-text);
 }
@@ -807,8 +807,8 @@
 
 .dk-pills {
   display: flex;
-  gap: 6px;
-  margin: 0.75rem 0;
+  gap: 5px;
+  margin: 0.8125rem 0;
 }
 
 .dk-pill {
@@ -830,7 +830,7 @@
 .dk-card-zone {
   position: relative;
   min-height: 9.375rem;
-  margin: 0.25rem 0 1rem;
+  margin: 0.3125rem 0 0.8125rem;
 }
 
 .dk-statement-card {
@@ -840,7 +840,7 @@
   border: 1px solid var(--dk-border);
   border-radius: 14px;
   min-height: 8.75rem;
-  padding: 20px;
+  padding: 21px;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -919,7 +919,7 @@
 
 .dk-decision {
   min-height: 56px;
-  padding: 0.375rem 0.5rem;
+  padding: 0.3125rem 0.5rem;
   border-radius: 12px;
   border: 1px solid var(--dk-border);
   background: var(--dk-raised);
@@ -931,7 +931,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .dk-decision:hover {
@@ -951,12 +951,12 @@
   color: var(--dk-muted);
   border: 1px solid var(--dk-border);
   border-radius: 4px;
-  padding: 0 4px;
+  padding: 0 5px;
 }
 
 .dk-undo {
   align-self: flex-start;
-  margin-top: 0.625rem;
+  margin-top: 0.5rem;
 }
 
 /* Review board */
@@ -964,8 +964,8 @@
   flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.625rem;
-  margin-top: 0.75rem;
+  gap: 0.5rem;
+  margin-top: 0.8125rem;
   align-content: start;
 }
 
@@ -985,7 +985,7 @@
   border: 1px solid var(--dk-border);
   border-radius: 8px;
   background: var(--dk-surface);
-  padding: 8px 10px;
+  padding: 8px 8px;
   margin-bottom: 0.5rem;
   font-size: 0.875rem;
   line-height: 1.4;
@@ -1008,7 +1008,7 @@
 .dk-row-glyph {
   width: 14px;
   height: 14px;
-  margin-inline-end: 6px;
+  margin-inline-end: 5px;
   vertical-align: -2px;
   color: var(--dk-sky);
 }
@@ -1019,8 +1019,8 @@
 
 .dk-move {
   display: flex;
-  gap: 0.375rem;
-  margin-top: 0.375rem;
+  gap: 0.3125rem;
+  margin-top: 0.3125rem;
 }
 
 .dk-move button {
@@ -1042,7 +1042,7 @@
 
 .dk-row-explanation {
   display: block;
-  margin-top: 0.375rem;
+  margin-top: 0.3125rem;
   font-size: 0.78125rem;
   line-height: 1.45;
   color: var(--dk-muted);
