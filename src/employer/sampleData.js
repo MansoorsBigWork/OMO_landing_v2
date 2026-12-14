@@ -1,4 +1,5 @@
-/* Sample data for the employer dashboard, until real students complete the OMOship.
+/* Sample students for The Last Mile's employer dashboard, until real students complete it.
+   SampleCohortSource builds its Cohort from these records.
    Every field maps to something OMO actually records, and nothing else:
 
    From onboarding (profiles, student_profiles)
@@ -10,8 +11,8 @@
      linkedin, bio, hasCv       student_profiles.linkedin_url, bio, cv_path
    From the OMOship (enrolments, omoship_progress, submissions / submission_results)
      enrolledAt                 enrolments.enrolled_at
-     introCorrect               intro/answers: questions right first time, of INTRO_QUESTIONS
-     pathfindingDone            tasks/week-1-pathfinding/completed_at is set
+     introCorrect               intro/answers: questions right first time, of the intro's questions
+     taskDone                   tasks/week-1-pathfinding/completed_at is set
      submittedAt, repoUrl, videoUrl
      projectScore, videoScore   out of 50 each; total is their sum
      projectFeedback, videoFeedback
@@ -20,16 +21,6 @@
 
 // "Today" for the sample, so the last-30-days figures don't empty out as real time passes
 export const SAMPLE_NOW = '2026-10-02T12:00:00Z'
-
-
-export const SAMPLE_OMOSHIP = {
-  slug: 'uk-delivery-network',
-  title: 'The Last Mile: Inside the UK Delivery Network',
-  brief:
-    'Students replace a delivery company’s hand-made plan with a planner that assigns, routes and replans deliveries, then explain it in a two-minute video.',
-}
-
-export const INTRO_QUESTIONS = 7 // questions on the parcel's journey through the network
 
 const day = (iso) => `${iso}T10:00:00Z`
 const MARKING_DAYS = 4 // sample results are released four days after submission
@@ -100,7 +91,7 @@ const RECORDS = [
 
 const slugify = (text) => text.toLowerCase().normalize('NFKD').replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')
 
-export const SAMPLE_STUDENTS = PEOPLE.map((person, index) => {
+export const SAMPLE_RECORDS = PEOPLE.map((person, index) => {
   const [firstName, lastName, stage, university, subject, graduationYear, goals, sectors, linkedin, bio, hasCv] = person
   const [enrolled, introCorrect, pathfindingDone, submitted, projectScore, videoScore, projectFeedback, videoFeedback] =
     RECORDS[index]
@@ -121,7 +112,7 @@ export const SAMPLE_STUDENTS = PEOPLE.map((person, index) => {
     hasCv,
     enrolledAt: day(enrolled),
     introCorrect,
-    pathfindingDone,
+    taskDone: pathfindingDone,
     submission: submitted
       ? {
           submittedAt: day(submitted),

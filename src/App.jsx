@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router'
 import Home from './pages/Home.jsx'
 import PrivacyPolicy from './pages/PrivacyPolicy.jsx'
-import { COURSE_BASE } from './courses/index.ts'
+import { COURSE_BASE } from './courses/core/Omoship.ts'
 import { isSignedInPath, setSignedInActive } from './a11y/prefs.js'
 import './styles/themes.css'
 

@@ -1,41 +1,38 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import Button from "../../shared/components/Button";
-import CvPreview from "./CvPreview";
-import { ukDeliveryNetwork } from "../course";
-import { useLocalizedOmoship } from "../../index";
-import { isEnrolled, recordEnrolment } from "../../shared/lib/progressStore";
-import { resumePath } from "../resume";
+import Button from "../shared/components/Button";
+import { useCourse } from "../core/CourseContext";
+import { useLocalizedOmoship } from "../index";
 import "./overview.css";
 
-/* Course page for The Last Mile OMOship. Five sections: header, stat strip,
-   description, timeline, enrol block. All copy comes from the
-   course data file. */
+/* An OMOship's course page, the same for every course. Five sections: header,
+   stat strip, description, timeline, enrol block. All copy comes from the
+   OMOship's own copy. `aside` sits beside the enrol button at the foot of the
+   page, for something of the course's own such as its CV preview. */
 
 type EnrolState = "idle" | "loading" | "error";
 
-const course = ukDeliveryNetwork;
-
 function useEnrolment() {
   const navigate = useNavigate();
-  const [enrolled, setEnrolled] = useState(() => isEnrolled(course.slug));
+  const { omoship, progress } = useCourse();
+  const [enrolled, setEnrolled] = useState(() => progress.isEnrolled());
   const [state, setState] = useState<EnrolState>("idle");
 
   const submit = useCallback(async () => {
     if (enrolled) {
-      navigate(resumePath()); // the furthest stage reached
+      navigate(omoship.resumePath(progress)); // the furthest stage reached
       return;
     }
     setState("loading");
     try {
       /* Waits for the enrolment row: the student must know if it failed */
-      await recordEnrolment(course.slug);
+      await progress.enrol();
       setEnrolled(true);
-      navigate(resumePath());
+      navigate(omoship.resumePath(progress));
     } catch {
       setState("error");
     }
-  }, [enrolled, navigate]);
+  }, [enrolled, navigate, omoship, progress]);
 
   return { enrolled, state, submit };
 }
@@ -51,7 +48,7 @@ function EnrolButton({
   onEnrol: () => void;
   errorId: string;
 }) {
-  const course = useLocalizedOmoship(ukDeliveryNetwork);
+  const course = useLocalizedOmoship(useCourse().omoship);
   /* A full or closed cohort takes no new enrolments; the waitlist itself
      is not built yet, so the button says so and stays disabled. */
   const open = course.status === "open";
@@ -81,8 +78,8 @@ function EnrolButton({
   );
 }
 
-export default function UkDeliveryNetwork() {
-  const course = useLocalizedOmoship(ukDeliveryNetwork);
+export default function Overview({ aside = null }: { aside?: ReactNode }) {
+  const course = useLocalizedOmoship(useCourse().omoship);
   const { enrolled, state, submit } = useEnrolment();
 
   return (
@@ -143,7 +140,7 @@ export default function UkDeliveryNetwork() {
       <section className="enrol-block" aria-label={course.enrol.buttonLabel}>
         <div className="enrol-row">
           <EnrolButton enrolled={enrolled} state={state} onEnrol={submit} errorId="enrol-error-block" />
-          <CvPreview />
+          {aside}
         </div>
       </section>
     </article>

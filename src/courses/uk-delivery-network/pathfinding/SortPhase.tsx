@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AlgorithmSlide, StatementKind } from "./data";
 import { usePathfindingCopy } from "./copy";
 import { fill } from "../../../a11y/i18n";
-import { studentSeed, type SlideTaskState } from "../../shared/lib/progressStore";
+import type { SlideTaskState } from "../../core/CourseProgress";
+import { useCourse } from "../../core/CourseContext";
 import { seededShuffle } from "../../shared/lib/shuffle";
-import { ukDeliveryNetwork as course } from "../course";
 
 /* The Sort phase (Brief 4 v2, Part 7): one statement at a time, three
    decisions, undo, then a review board with three checks. The deck's
@@ -35,13 +35,14 @@ interface Mark {
 
 export default function SortPhase({ slide, state, onState, onChecked, isLast, onNext }: SortPhaseProps) {
   const { task: taskCopy, fmt } = usePathfindingCopy();
+  const { progress } = useCourse();
   const KIND_LABEL = (k: StatementKind) =>
     k === "strength" ? taskCopy.sort.strength : k === "weakness" ? taskCopy.sort.weakness : taskCopy.sort.na;
   /* Shuffled per student and slide, and stable across reloads, so the
      decided count still points at the right next statement */
   const statements = useMemo(
-    () => seededShuffle(slide.statements, `${studentSeed(course.slug)}:${slide.id}`),
-    [slide],
+    () => seededShuffle(slide.statements, `${progress.userId}:${slide.id}`),
+    [slide, progress],
   );
   const decidedCount = state.decidedOrder.length;
   const inReview = decidedCount >= statements.length;

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fill, useCopy, useLang } from '../../a11y/i18n.ts'
-import { intlLocale } from '../../employer/stats.js'
+import { intlLocale } from '../../employer/labels.js'
 
 /* The employer dashboard's line chart. Series colours (validated for colour-blind separation
    and contrast) live in employer.css as --ed-enrolled and --ed-submitted. The plot keeps its

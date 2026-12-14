@@ -4,7 +4,7 @@ import { PortalError, PortalHeader, usePortalUser } from '../components/PortalSh
 import SiteFooter from '../components/SiteFooter.jsx'
 import { omoships } from '../courses/index.ts'
 import OmoshipTile, { courseStatus } from '../components/OmoshipTile.jsx'
-import { loadCourseSummaries } from '../courses/shared/lib/progressStore.ts'
+import { CourseProgress } from '../courses/core/CourseProgress.ts'
 import { markWelcomed } from '../lib/auth.js'
 import { firstVisitGreeting, greeting } from '../lib/greeting.js'
 import { fill, useCopy, useLang } from '../a11y/i18n.ts'
@@ -229,7 +229,7 @@ export default function OMOships() {
   useEffect(() => {
     if (!user?.id) return
     let current = true
-    loadCourseSummaries(user.id)
+    CourseProgress.summaries(user.id)
       .then((found) => {
         if (current) setSummaries(found)
       })

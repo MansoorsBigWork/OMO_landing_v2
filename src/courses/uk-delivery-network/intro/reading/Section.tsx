@@ -4,7 +4,7 @@ import TermPopover from "./TermPopover";
 import Question from "./Question";
 import Flashcard from "./Flashcard";
 import { useIntroContent } from "../data";
-import type { AnswerRecord } from "../../../shared/lib/progressStore";
+import type { AnswerRecord } from "../../../core/CourseProgress";
 
 /* One reading section: heading, body with inline terms, an optional
    question, and the section's flashcards. */

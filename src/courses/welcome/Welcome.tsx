@@ -1,28 +1,31 @@
 import { useCallback } from "react";
 import { useRouteTransition } from "../shared/components/RouteTransition";
 import Slideshow from "./Slideshow";
-import type { Omoship } from "../types";
 import { capture } from "../shared/lib/analytics";
-import { recordWelcomeSeen } from "../shared/lib/progressStore";
+import { useCourse, useStage } from "../core/CourseContext";
+import { WelcomeStage } from "../core/Stage";
 import { useLocalizedOmoship } from "../index";
 import "./welcome.css";
 
 /* Shown once after enrolment: what the student will get out of finishing.
-   Deep links render normally even when it has been seen before. */
+   Deep links render normally even when it has been seen before. The page of
+   every OMOship's WelcomeStage; it leads on to whichever stage comes next. */
 
-export default function Welcome({ omoship }: { omoship: Omoship }) {
+export default function Welcome() {
   const { transitionTo } = useRouteTransition();
+  const { omoship, progress } = useCourse();
+  const stage = useStage(WelcomeStage);
   const localized = useLocalizedOmoship(omoship);
 
   const onExit = useCallback(
     (kind: "completed" | "skipped", fromSlide: number) => {
       /* Fire and forget: the write never blocks navigation. */
-      recordWelcomeSeen(omoship.slug);
+      stage.markSeen(progress);
       if (kind === "completed") capture("welcome_completed");
       else capture("welcome_skipped", { slide: fromSlide });
-      transitionTo(`/portal/omoships/${omoship.slug}/intro`);
+      transitionTo(omoship.nextPath(stage));
     },
-    [omoship, transitionTo],
+    [omoship, progress, stage, transitionTo],
   );
 
   return <Slideshow omoship={localized} onExit={onExit} />;

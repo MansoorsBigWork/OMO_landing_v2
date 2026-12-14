@@ -9,18 +9,13 @@ import { usePathfindingCopy } from "./copy";
 import { fill } from "../../../a11y/i18n";
 import AmberTransition from "./AmberTransition";
 import { useProjectTransitionCopy } from "../../ai-interlude/copy";
-import { ukDeliveryNetwork as course } from "../course";
 import gridJson from "./assets/city-grid.json";
 import type { CityGrid } from "./engine/types";
 import { measureRun } from "./engine/search";
 import type { PlaybackApi } from "./usePlayback";
-import {
-  hasCompletedTask,
-  readTaskState,
-  recordTaskCompletion,
-  recordTaskSlideState,
-  type SlideTaskState,
-} from "../../shared/lib/progressStore";
+import { useCourse, useStage } from "../../core/CourseContext";
+import type { SlideTaskState } from "../../core/CourseProgress";
+import { TaskStage } from "../../core/Stage";
 import { capture } from "../../shared/lib/analytics";
 import "./pathfinding.css";
 
@@ -28,7 +23,6 @@ import "./pathfinding.css";
    right, the dark editor window: the Explain walkthrough wired to the
    simulation, then the Sort phase. */
 
-const TASK = "week-1-pathfinding";
 const grid = gridJson as CityGrid;
 
 const EMPTY_STATE: SlideTaskState = {
@@ -57,7 +51,9 @@ export default function Pathfinding() {
   const copy = usePathfindingCopy();
   const projectTransitionCopy = useProjectTransitionCopy();
   const taskCopy = copy.task;
-  const [taskState, setTaskState] = useState(() => readTaskState(course.slug, TASK));
+  const { omoship, progress } = useCourse();
+  const stage = useStage(TaskStage);
+  const [taskState, setTaskState] = useState(() => stage.slideStates(progress));
   const [overlayGone, setOverlayGone] = useState(false);
   const [phase, setPhase] = useState<Phase>("explain");
   const [justUnlocked, setJustUnlocked] = useState(false);
@@ -88,11 +84,11 @@ export default function Pathfinding() {
   const [searchParams, setSearchParams] = useSearchParams();
   const canReach = useCallback(
     (i: number) => {
-      if (i === 0 || hasCompletedTask(course.slug, TASK) || taskState[slides[i].id] !== undefined) return true;
+      if (i === 0 || stage.isComplete(progress) || taskState[slides[i].id] !== undefined) return true;
       const prev = normalise(taskState[slides[i - 1].id]);
       return prev.locked.length >= slides[i - 1].statements.length;
     },
-    [taskState],
+    [taskState, progress, stage],
   );
   const index = useMemo(() => {
     const id = searchParams.get("slide");
@@ -134,9 +130,9 @@ export default function Pathfinding() {
   const onState = useCallback(
     (next: SlideTaskState) => {
       setTaskState((prev) => ({ ...prev, [slide.id]: next }));
-      recordTaskSlideState(course.slug, TASK, slide.id, next);
+      stage.saveSlide(progress, slide.id, next);
     },
-    [slide.id],
+    [slide.id, progress, stage],
   );
 
   const onWalkthroughDone = useCallback(() => {
@@ -168,7 +164,7 @@ export default function Pathfinding() {
         goToSlide(index + 1);
         return;
       }
-      recordTaskCompletion(course.slug, TASK);
+      stage.complete(progress);
       capture("pathfinding_completed", { totalScore });
       /* The blue moment: the project is next, but a quick message first.
          It plays every time the task is finished, not only the first. */
@@ -255,7 +251,7 @@ export default function Pathfinding() {
       {projectTransition && (
         <AmberTransition
           origin={projectTransition}
-          to={`/portal/omoships/${course.slug}/week-1/interlude`}
+          to={omoship.nextPath(stage)}
           copy={projectTransitionCopy}
           tone="blue"
           navState={{ toast: interludeToast }}
