@@ -1,5 +1,10 @@
 # Changelog
 
+## 14 December 2026: accessibility button moves into the top bar
+
+- The accessibility button no longer floats in the bottom corner, where it could cover the page on small screens. It now sits in the signed-in top bar beside the account menu, as a circle with the accessibility sign that slides open to show "Accessibility" on hover, on keyboard focus and while its panel is open (icon only below 600px). The panel drops down from the bar, and a click outside it closes it.
+- The globe language button is gone from the top bar (`LanguageMenu.jsx` removed); language is still the first choice in the accessibility panel.
+
 ## 20 October 2026: OMO makes employer accounts
 
 - **One sign-in for everyone, in the student wording.** The Student / Employer switch is gone from `/login` and `/signup` (and `AccountTypeToggle.jsx` with it); both pages, and `/verify`, are back to how they were before employer sign-up. The account's role decides where sign-in lands: students on their dashboard, employer logins on the demo dashboard at `/portal`. `check_sign_in_side` (migration 004) is no longer called.

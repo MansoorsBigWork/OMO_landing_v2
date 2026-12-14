@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 import logo from '../assets/omo-logo.png'
 import ProfileMenu, { EMPLOYER_MENU, STUDENT_MENU } from './ProfileMenu.jsx'
 import AccessibilityWidget from '../a11y/AccessibilityWidget.jsx'
-import LanguageMenu from '../a11y/LanguageMenu.jsx'
 import { useCopy } from '../a11y/i18n.ts'
 import { landingPathFor } from '../lib/auth.js'
 import '../styles/portal.css'
@@ -18,8 +17,8 @@ const COPY = {
 /* The signed-in top bar, shared by the dashboard, the portal, onboarding and
    every course page so the student never loses the way back. Students and
    employers get the round account menu (employers' holds Company details);
-   admins get their email and a Sign out button. The language button and the
-   floating accessibility widget ride along, so every signed-in page has them.
+   admins get their email and a Sign out button. The accessibility button (language, text
+   size, contrast, read aloud) rides along, so every signed-in page has it.
    Its height is --portal-bar-h; course pages offset their sticky and
    fixed parts by it. */
 export default function PortalBar({ user, onSignOut, homeTo = null, menu = null }) {
@@ -33,7 +32,7 @@ export default function PortalBar({ user, onSignOut, homeTo = null, menu = null 
         <img className="portal-logo" src={logo} alt="OMO" />
       </Link>
       <div className="portal-bar-end">
-        <LanguageMenu />
+        <AccessibilityWidget />
         {showMenu ? (
           <ProfileMenu
             name={user?.fullName || user?.firstName}
@@ -48,7 +47,6 @@ export default function PortalBar({ user, onSignOut, homeTo = null, menu = null 
           </div>
         )}
       </div>
-      <AccessibilityWidget />
     </header>
   )
 }
