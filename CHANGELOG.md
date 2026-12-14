@@ -1,5 +1,12 @@
 # Changelog
 
+## 14 December 2026: spacing follows the Fibonacci scale
+
+- Every margin, padding and gap in the stylesheets now sits on one scale: 1, 2, 3, 5, 8, 13, 21, 34, 55, 89 and 144px (rem values are the same steps divided by 16). Each old value moved to its nearest step, so 4 and 6 became 5, 10 became 8, 12 and 16 became 13, 20 and 24 became 21, 32 and 40 became 34, 48 and 64 became 55. This covers icons, buttons, cards, form fields, text blocks and page sections on the landing page, sign-in, onboarding, both portals and the course pages.
+- The page gutter (`--safe`) now runs from 13px on phones to 89px on wide screens.
+- **Left alone on purpose:** font sizes and line heights; offsets inside `calc()`; the landing page's header clearance and the negative margins that make its sections overlap; padding that makes room for a control of fixed size (the show-password button, the select arrow, the high-contrast accessibility button); and the fixed-coordinate scene in `MapStage.tsx`.
+- **For new CSS:** pick spacing from the scale above instead of a round number.
+
 ## 14 December 2026: OMOships are built from classes
 
 Nothing changes on screen, in any address or in what is stored for students. What changes is how an OMOship is put together, so a second one no longer means copying The Last Mile's folder and editing it.

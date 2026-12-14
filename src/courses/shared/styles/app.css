@@ -86,13 +86,13 @@
   width: 100%;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  padding: 2.125rem 1.3125rem;
 }
 
 /* Shown to employers opening their own OMOship: nothing they do is saved */
 .course-preview-note {
   margin: 0;
-  padding: 0.6rem 1.5rem;
+  padding: 0.5rem 1.3125rem;
   background: var(--th-warn-bg, #fff1e8);
   border-bottom: 1px solid var(--th-line, #f6d4bf);
   color: var(--th-warn, #b5490f);
@@ -104,12 +104,12 @@
 /* Shown by the course shell when the progress rows could not be loaded */
 .course-error {
   max-width: 36rem;
-  padding: 3rem 0;
+  padding: 3.4375rem 0;
 }
 
 @media (max-width: 1100px) {
   .course-error {
-    padding-top: 4.5rem; /* clear of the course ribbon at the column's top-left */
+    padding-top: 5.5625rem; /* clear of the course ribbon at the column's top-left */
   }
 }
 
@@ -124,7 +124,7 @@
   top: -3rem;
   max-width: calc(100vw - 5.5rem);
   z-index: 10;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.8125rem;
   border-radius: 0.375rem;
   background: var(--omo-blue);
   color: var(--omo-canvas);

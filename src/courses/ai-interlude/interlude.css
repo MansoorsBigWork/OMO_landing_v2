@@ -34,7 +34,7 @@
   inset-inline-start: 4.5rem;
   top: 1.125rem;
   margin: 0;
-  padding: 0.625rem 0.875rem;
+  padding: 0.5rem 0.8125rem;
   border-radius: 0.5rem;
   background: rgba(248, 246, 240, 0.12);
   color: #F8F6F0;
@@ -99,7 +99,7 @@
 .interlude-btn {
   position: relative;
   min-height: 3.25rem;
-  padding: 0 1.25rem;
+  padding: 0 1.3125rem;
   border: none;
   border-radius: 12px;
   background: #F8F6F0;
@@ -145,7 +145,7 @@
   font-family: inherit;
   font-size: 0.875rem;
   cursor: pointer;
-  padding: 0.375rem 0.5rem;
+  padding: 0.3125rem 0.5rem;
 }
 
 .interlude-skip:hover {
