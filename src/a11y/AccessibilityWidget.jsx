@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { CONTRASTS, RATES, TEXT_SCALES, resetPrefs, setPrefs, usePrefs } from './prefs.js'
 import { useCopy } from './i18n.ts'
 import { LANGUAGE_OPTIONS, chooseLanguage } from './languages.jsx'
 import { pause, play, speechSupported, stop, useSpeechState } from './speech.js'
 import './a11y-widget.css'
 
-/* The floating accessibility button (bottom corner of every signed-in page) and its settings panel:
-   language, text size, contrast, read aloud and reset. It sets preferences; the pages themselves
-   carry the semantics, alt text and keyboard support. Rendered into <body> so no ancestor's
-   transform or backdrop filter can move the fixed button. */
+/* The accessibility button in the signed-in top bar and the settings panel that drops down from
+   it: language, text size, contrast, read aloud and reset. It sets preferences; the pages
+   themselves carry the semantics, alt text and keyboard support. The button is a circle that
+   slides open to show its label on hover or focus (a11y-widget.css). */
 
 const COPY = {
   en: {
@@ -129,7 +128,7 @@ const AccessibilityIcon = () => (
   </Icon>
 )
 
-export const GlobeIcon = ({ size = 20 }) => (
+const GlobeIcon = ({ size = 20 }) => (
   <Icon size={size}>
     <circle cx="12" cy="12" r="10" />
     <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" />
@@ -163,12 +162,23 @@ export default function AccessibilityWidget() {
   const speech = useSpeechState()
   const t = useCopy(COPY)
   const [open, setOpen] = useState(false)
+  const rootRef = useRef(null)
   const triggerRef = useRef(null)
   const titleRef = useRef(null)
 
   // On open, focus moves to the panel heading
   useEffect(() => {
     if (open) titleRef.current?.focus()
+  }, [open])
+
+  // A click anywhere else closes the panel, as it does the account menu beside it
+  useEffect(() => {
+    if (!open) return
+    const close = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
   }, [open])
 
   // Leaving the page (or the signed-in area) ends read aloud
@@ -199,8 +209,25 @@ export default function AccessibilityWidget() {
 
   const speaking = speech === 'speaking'
 
-  return createPortal(
-    <div className="a11y" onKeyDown={handleKeyDown}>
+  return (
+    <div className="a11y" ref={rootRef} onKeyDown={handleKeyDown}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="a11y-trigger"
+        aria-expanded={open}
+        aria-controls="a11y-panel"
+        onClick={() => setOpen((shown) => !shown)}
+      >
+        <AccessibilityIcon />
+        <span className="a11y-trigger-reveal">
+          <span className="a11y-trigger-clip">
+            <span className="a11y-trigger-label">{t.trigger}</span>
+          </span>
+        </span>
+        <span className="a11y-trigger-short">{t.triggerShort}</span>
+      </button>
+
       {/* Kept in the page while collapsed so the trigger's aria-controls always points at it */}
       <section
         id="a11y-panel"
@@ -216,7 +243,7 @@ export default function AccessibilityWidget() {
           </h2>
           <button type="button" className="a11y-collapse" aria-label={t.collapse} aria-expanded="true" onClick={collapse}>
             <Icon>
-              <path d="M6 9l6 6 6-6" />
+              <path d="M6 15l6-6 6 6" />
             </Icon>
           </button>
         </div>
@@ -333,19 +360,6 @@ export default function AccessibilityWidget() {
         </div>
       </section>
 
-      <button
-        ref={triggerRef}
-        type="button"
-        className="a11y-trigger"
-        aria-expanded={open}
-        aria-controls="a11y-panel"
-        onClick={() => setOpen((shown) => !shown)}
-      >
-        <AccessibilityIcon />
-        <span className="a11y-trigger-label">{t.trigger}</span>
-        <span className="a11y-trigger-short">{t.triggerShort}</span>
-      </button>
-    </div>,
-    document.body,
+    </div>
   )
 }
